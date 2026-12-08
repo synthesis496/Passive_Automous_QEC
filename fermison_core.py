@@ -29,16 +29,18 @@ class _CoreEngine:
         self.M = np.zeros((d, d), dtype=complex)
         self.M[idx, d - 1 - idx] = 1.0
 
-        phase_g = np.exp(1j * np.pi / self.phi)
+                err_idx = np.array([0, 2, 4])
+        angles = np.array([0.0, 2.0 * np.pi / self.phi, 4.0 * np.pi / self.phi])
+        phases_g = np.exp(1j * angles)
         norm_g = np.sqrt(1.0 + (1.0 / self.phi) ** 2)
 
         self.E_omni = np.zeros((d, d), dtype=complex)
-        self.E_omni[1, [0, 2, 4]] = 1.0 / norm_g
-        self.E_omni[3, [0, 2, 4]] = (phase_g / self.phi) / norm_g
+        self.E_omni[1, err_idx] = 1.0 / norm_g
+        self.E_omni[3, err_idx] = (phases_g / self.phi) / norm_g
 
         self.E_mirror = np.zeros((d, d), dtype=complex)
-        self.E_mirror[1, [0, 2, 4]] = -(np.conj(phase_g) / self.phi) / norm_g
-        self.E_mirror[3, [0, 2, 4]] = 1.0 / norm_g
+        self.E_mirror[1, err_idx] = -(np.conj(phases_g) / self.phi) / norm_g
+        self.E_mirror[3, err_idx] = 1.0 / norm_g
 
         self.L_monolithic = self.P @ self.E_omni @ self.I_minus_P
         self.L_mirror_channel = self.P @ self.E_mirror @ self.I_minus_P
