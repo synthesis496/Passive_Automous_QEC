@@ -31,3 +31,8 @@ def test_architecture_outputs():
 
     clock = arch.build_fibonacci_clock()
     assert clock.shape == (32,)
+
+    omega = np.linspace(0.1, 10.0, 50)
+    psi_omega = arch.get_spectral_density(omega)
+    assert psi_omega.shape == (50,)
+    assert not np.isnan(psi_omega).any()
