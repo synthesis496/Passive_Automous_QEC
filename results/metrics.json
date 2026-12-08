@@ -1,0 +1,18 @@
+{
+    "limit_cycle_valid": true,
+    "no_traps_valid": true,
+    "convergence_valid": true,
+    "blueprint_symmetries_valid": true,
+    "knill_laflamme_valid": false,
+    "mirror_conservation_valid": true,
+    "total_fibonacci_time": 13.819450050474481,
+    "trace_final_state": 0.9999999999999958,
+    "final_populations": [
+        0.2977692511731172,
+        0.40946664799297255,
+        0.28784737624880996,
+        0.004390567737699929,
+        0.0005261568473962117
+    ],
+    "attractor_subspace_weight": 0.7072358991660898
+}
