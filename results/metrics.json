@@ -5,14 +5,14 @@
     "blueprint_symmetries_valid": true,
     "mirror_conservation_valid": true,
     "total_fibonacci_time": 27.638900100948913,
-    "trace_final_state": 0.9999999999999987,
+    "trace_final_state": 1.0000000000000029,
     "final_populations": [
-        0.025624352185032506,
-        0.4778373237658307,
-        0.002258657544271435,
-        0.46865531431983176,
-        0.025624352185032277
+        0.025624352185032485,
+        0.49788746397181227,
+        0.002258657544271434,
+        0.4486051741138543,
+        0.02562435218503227
     ],
-    "odd_parity_core_weight_P1_P3": 0.9464926380856624,
-    "even_parity_residual_P0_P2_P4": 0.05350736191433622
+    "odd_parity_core_weight_P1_P3": 0.9464926380856666,
+    "even_parity_residual_P0_P2_P4": 0.05350736191433619
 }
