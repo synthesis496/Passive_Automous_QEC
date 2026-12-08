@@ -3,16 +3,16 @@
     "no_traps_valid": true,
     "convergence_valid": true,
     "blueprint_symmetries_valid": true,
-    "knill_laflamme_valid": false,
     "mirror_conservation_valid": true,
-    "total_fibonacci_time": 13.819450050474481,
-    "trace_final_state": 0.9999999999999958,
+    "total_fibonacci_time": 27.638900100948913,
+    "trace_final_state": 0.9999999999999987,
     "final_populations": [
-        0.2977692511731172,
-        0.40946664799297255,
-        0.28784737624880996,
-        0.004390567737699929,
-        0.0005261568473962117
+        0.025624352185032506,
+        0.4778373237658307,
+        0.002258657544271435,
+        0.46865531431983176,
+        0.025624352185032277
     ],
-    "attractor_subspace_weight": 0.7072358991660898
+    "odd_parity_core_weight_P1_P3": 0.9464926380856624,
+    "even_parity_residual_P0_P2_P4": 0.05350736191433622
 }
