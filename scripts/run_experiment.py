@@ -17,9 +17,7 @@ def main():
 
     populations = np.real(np.diagonal(traj, axis1=1, axis2=2))
     coherence_13 = traj[:, 1, 3]
-    gate_total = arch.engine.t_fib_total(tau_grid)
-    gate_sym = arch.engine.t_fib_sym(tau_grid)
-    gate_fold = arch.engine.t_fib_fold(tau_grid)
+    friendship_res = arch.engine.friendship_infinity_residual(traj, tau_grid)
 
     omega_grid = np.linspace(0.1, 25.0, 400)
     spectral_density = arch.get_spectral_density(omega_grid)
@@ -31,8 +29,10 @@ def main():
         "limit_cycle_valid": bool(arch.validate_limit_cycle()),
         "no_traps_valid": bool(arch.validate_no_traps()),
         "convergence_valid": bool(arch.validate_convergence()),
+        "friendship_infinity_limit_valid": bool(arch.engine.check_friendship_infinity_limit(traj, tau_grid)),
         "blueprint_symmetries_valid": bool(arch.validate_blueprint_symmetries(rho_final)),
         "mirror_conservation_valid": bool(arch.engine.check_mirror_conservation_law(rho_final)),
+        "friendship_final_residual": float(np.mean(friendship_res[-200:])),
         "total_fibonacci_time": float(tau_grid[-1]),
         "trace_final_state": float(np.real(np.trace(rho_final))),
         "final_populations": populations[-1].tolist(),
@@ -58,7 +58,7 @@ def main():
         np.real(coherence_13[tail_start:]),
         np.imag(coherence_13[tail_start:]),
         color="#d62728",
-        linewidth=1.5,
+        linewidth=1.2,
     )
     axes[1].set_title("2D Nonlinear Limit Cycle Orbit (Re vs Im rho_13)")
     axes[1].set_xlabel("Re(rho_13)")
@@ -71,14 +71,11 @@ def main():
     plt.close(fig)
 
     fig_clock, axes_clock = plt.subplots(1, 2, figsize=(13, 4), dpi=150)
-    axes_clock[0].plot(tau_grid, gate_total, label="T_Fib_total(tau)", color="#1f77b4", linewidth=1.2)
-    axes_clock[0].plot(tau_grid, gate_sym, label="T_Fib_sym(tau)", color="#2ca02c", alpha=0.7, linewidth=1.0)
-    axes_clock[0].plot(tau_grid, gate_fold, label="T_Fib_fold(tau)", color="#ff7f0e", alpha=0.7, linewidth=1.0)
-    axes_clock[0].set_title("Fibonacci Fractal Time Gate Components")
+    axes_clock[0].plot(tau_grid, friendship_res, color="#1f77b4", linewidth=1.2)
+    axes_clock[0].set_title("Friendship Infinity Convergence ||T_Fib * (I + M) |Psi>|| -> 0")
     axes_clock[0].set_xlabel("Fibonacci Fractal Time (tau)")
-    axes_clock[0].set_ylabel("Amplitude")
+    axes_clock[0].set_ylabel("Residual Norm")
     axes_clock[0].grid(True, alpha=0.3)
-    axes_clock[0].legend(loc="best")
 
     axes_clock[1].plot(omega_grid, spectral_density, color="#9467bd", linewidth=1.3)
     axes_clock[1].set_title("Quasi-Periodic Fibonacci Spectral Density Psi_phi(omega)")
@@ -91,19 +88,19 @@ def main():
     plt.close(fig_clock)
 
     summary_md = f"""
-### Passive Autonomous QEC — Parity -1 & Fibonacci Time Limit Cycle Results
+### Passive Autonomous QEC — Friendship Infinity & 2D Limit Cycle Results
 
 | Blueprint Validation Metric | Status / Value |
 | :--- | :--- |
 | **Limit Cycle Orbit (Delta Q = 0)** | `{metrics['limit_cycle_valid']}` |
 | **No-Traps Condition** | `{metrics['no_traps_valid']}` |
 | **Spectral Convergence** | `{metrics['convergence_valid']}` |
+| **Friendship Infinity Limit (n -> inf)** | `{metrics['friendship_infinity_limit_valid']}` |
+| **Friendship Tail Residual** | `{metrics['friendship_final_residual']:.6f}` |
 | **All Blueprint Symmetries & Laws** | `{metrics['blueprint_symmetries_valid']}` |
-| **Mirror Conservation Law** | `{metrics['mirror_conservation_valid']}` |
 | **Total Fibonacci Time (tau_max)** | `{metrics['total_fibonacci_time']:.4f}` |
 | **Trace(rho_final)** | `{metrics['trace_final_state']:.6f}` |
 | **Odd-Parity Core Weight (P1 + P3)** | `{metrics['odd_parity_core_weight_P1_P3']:.6f}` |
-| **Even-Parity Error Residual (P0 + P2 + P4)** | `{metrics['even_parity_residual_P0_P2_P4']:.6f}` |
 
 **Final State Populations (|0> to |4>):**
 `{[round(p, 5) for p in metrics['final_populations']]}`
