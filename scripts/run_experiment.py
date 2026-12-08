@@ -16,13 +16,16 @@ def main():
     rho_final = traj[-1]
 
     populations = np.real(np.diagonal(traj, axis1=1, axis2=2))
-    coherence_12 = traj[:, 1, 2]
+    coherence_13 = traj[:, 1, 3]
     gate_total = arch.engine.t_fib_total(tau_grid)
     gate_sym = arch.engine.t_fib_sym(tau_grid)
     gate_fold = arch.engine.t_fib_fold(tau_grid)
 
     omega_grid = np.linspace(0.1, 25.0, 400)
     spectral_density = arch.get_spectral_density(omega_grid)
+
+    odd_parity_weight = float(populations[-1, 1] + populations[-1, 3])
+    even_parity_residual = float(populations[-1, 0] + populations[-1, 2] + populations[-1, 4])
 
     metrics = {
         "limit_cycle_valid": bool(arch.validate_limit_cycle()),
@@ -33,7 +36,8 @@ def main():
         "total_fibonacci_time": float(tau_grid[-1]),
         "trace_final_state": float(np.real(np.trace(rho_final))),
         "final_populations": populations[-1].tolist(),
-        "attractor_core_weight_P1_P2": float(populations[-1, 1] + populations[-1, 2]),
+        "odd_parity_core_weight_P1_P3": odd_parity_weight,
+        "even_parity_residual_P0_P2_P4": even_parity_residual,
     }
 
     with open("results/metrics.json", "w") as f:
@@ -43,7 +47,7 @@ def main():
 
     for state_idx in range(5):
         axes[0].plot(tau_grid, populations[:, state_idx], label=f"State |{state_idx}>", linewidth=1.8)
-    axes[0].set_title("Mirror Folding into Central Attractor (|1>, |2>)")
+    axes[0].set_title("Parity -1 Folding into Odd-Parity Core (|1>, |3>)")
     axes[0].set_xlabel("Fibonacci Fractal Time (tau)")
     axes[0].set_ylabel("Population")
     axes[0].grid(True, alpha=0.3)
@@ -51,14 +55,14 @@ def main():
 
     tail_start = len(traj) // 3
     axes[1].plot(
-        np.real(coherence_12[tail_start:]),
-        np.imag(coherence_12[tail_start:]),
+        np.real(coherence_13[tail_start:]),
+        np.imag(coherence_13[tail_start:]),
         color="#d62728",
         linewidth=1.5,
     )
-    axes[1].set_title("2D Nonlinear Limit Cycle Orbit (Re vs Im rho_12)")
-    axes[1].set_xlabel("Re(rho_12)")
-    axes[1].set_ylabel("Im(rho_12)")
+    axes[1].set_title("2D Nonlinear Limit Cycle Orbit (Re vs Im rho_13)")
+    axes[1].set_xlabel("Re(rho_13)")
+    axes[1].set_ylabel("Im(rho_13)")
     axes[1].grid(True, alpha=0.3)
     axes[1].axis("equal")
 
@@ -87,7 +91,7 @@ def main():
     plt.close(fig_clock)
 
     summary_md = f"""
-### Passive Autonomous QEC — Nonlinear Limit Cycle Simulation Results
+### Passive Autonomous QEC — Parity -1 & Fibonacci Time Limit Cycle Results
 
 | Blueprint Validation Metric | Status / Value |
 | :--- | :--- |
@@ -98,7 +102,8 @@ def main():
 | **Mirror Conservation Law** | `{metrics['mirror_conservation_valid']}` |
 | **Total Fibonacci Time (tau_max)** | `{metrics['total_fibonacci_time']:.4f}` |
 | **Trace(rho_final)** | `{metrics['trace_final_state']:.6f}` |
-| **Central Attractor Weight (P1 + P2)** | `{metrics['attractor_core_weight_P1_P2']:.6f}` |
+| **Odd-Parity Core Weight (P1 + P3)** | `{metrics['odd_parity_core_weight_P1_P3']:.6f}` |
+| **Even-Parity Error Residual (P0 + P2 + P4)** | `{metrics['even_parity_residual_P0_P2_P4']:.6f}` |
 
 **Final State Populations (|0> to |4>):**
 `{[round(p, 5) for p in metrics['final_populations']]}`
