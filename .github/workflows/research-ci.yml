@@ -39,6 +39,7 @@ jobs:
         PYTHONPATH: .
       run: |
         python scripts/run_experiment.py
+        python scripts/test_fidelity.py
 
     - name: 6. Commit and Push Results to Repo
       run: |
