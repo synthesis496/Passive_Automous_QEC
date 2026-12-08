@@ -29,7 +29,7 @@ class _CoreEngine:
         self.M = np.zeros((d, d), dtype=complex)
         self.M[idx, d - 1 - idx] = 1.0
 
-                err_idx = np.array([0, 2, 4])
+        err_idx = np.array([0, 2, 4])
         angles = np.array([0.0, 2.0 * np.pi / self.phi, 4.0 * np.pi / self.phi])
         phases_g = np.exp(1j * angles)
         norm_g = np.sqrt(1.0 + (1.0 / self.phi) ** 2)
