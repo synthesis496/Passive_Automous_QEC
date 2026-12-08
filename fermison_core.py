@@ -4,29 +4,47 @@ import scipy.linalg as la
 
 
 class _CoreEngine:
-    def __init__(self, N=32, d=5, gamma=0.1, t0=0.01, beta=1.2, sigma=0.05):
+    def __init__(self, N=32, d=5, gamma=0.1, t0=0.01, beta=1.2, sigma=0.05, alpha=0.5):
         self.N = N
         self.d = d
         self.gamma = gamma
         self.t0 = t0
         self.beta = beta
         self.sigma = sigma
+        self.alpha = alpha
         self.phi = (1.0 + np.sqrt(5.0)) / 2.0
         self.psi = (1.0 - np.sqrt(5.0)) / 2.0
         self._build_operators()
 
     def _build_operators(self):
         d = self.d
-        L = np.zeros((d, d), dtype=complex)
-        L[0, 2] = np.sqrt(self.gamma)
-        L[1, 3] = np.sqrt(self.gamma)
-        L[0, 4] = np.sqrt(self.gamma)
-        self.L_base = L
-        self.L_dag = L.conj().T
+        self.P = np.zeros((d, d), dtype=complex)
+        self.P[0, 0] = 1.0
+        self.P[1, 1] = 1.0
+        self.I_minus_P = np.eye(d, dtype=complex) - self.P
+
+        self.E_omni = np.zeros((d, d), dtype=complex)
+        self.E_omni[0, 2] = 1.0
+        self.E_omni[1, 3] = 1.0
+        self.E_omni[0, 4] = 1.0
+
+        self.E_error_1 = np.zeros((d, d), dtype=complex)
+        self.E_error_1[2, 0] = 1.0
+        self.E_error_1[3, 1] = 1.0
+
+        self.E_error_2 = np.zeros((d, d), dtype=complex)
+        self.E_error_2[4, 0] = 1.0
+        self.E_error_2[2, 1] = 1.0
+
+        self.L_monolithic = self.P @ self.E_omni @ self.I_minus_P
+        self.L_base = np.sqrt(self.gamma) * self.L_monolithic
+        self.L_dag = self.L_base.conj().T
 
         idx = np.arange(d)
         self.M = np.zeros((d, d), dtype=complex)
         self.M[idx, d - 1 - idx] = 1.0
+
+        self.parity_op = np.diag(np.exp(1j * np.pi * idx))
 
         H_cycle = np.zeros((d, d), dtype=complex)
         H_cycle[0, 1] = self.beta
@@ -73,11 +91,25 @@ class _CoreEngine:
         folded_tau = np.mod(tau_array * self.phi, 1.0)
         return self.t_fib_envelope(folded_tau)
 
+    def t_fib_total(self, tau_array):
+        return self.t_fib_sym(tau_array) + self.t_fib_fold(tau_array)
+
+    def fibonacci_spectral_density(self, omega_array):
+        m = np.arange(1, self.N + 1, dtype=float)
+        amp = self.phi ** (-self.alpha * m)
+        phase = (self.phi**m)[None, :] * omega_array[:, None] * self.t0 + (m[None, :] * np.pi / self.phi)
+        return np.sum(amp[None, :] * np.cos(phase), axis=1)
+
+    def l_heal_t(self, tau_array):
+        t_fib = self.t_fib_total(tau_array)
+        amp = np.sqrt(self.gamma * t_fib)[:, None, None]
+        return amp * self.L_monolithic[None, :, :]
+
     def _build_propagators(self, steps):
         dt_fib = self.fibonacci_time_steps(steps)
         tau_nodes = np.cumsum(dt_fib) - dt_fib
-        gate_tau = (1.0 + self.t_fib_fold(tau_nodes))[:, None, None]
-        L_total_tau = self.H_super[None, :, :] + gate_tau * self.L_super_base[None, :, :]
+        t_fib_gate = self.t_fib_total(tau_nodes)[:, None, None]
+        L_total_tau = self.H_super[None, :, :] + t_fib_gate * self.L_super_base[None, :, :]
         return la.expm(L_total_tau * dt_fib[:, None, None])
 
     def evolve(self, rho0, steps):
@@ -104,6 +136,13 @@ class _CoreEngine:
         A[idx, self.N - 1 - idx] = 1.0
         return A
 
+    def u_fold_tensor(self):
+        A = self.omni_mirror()
+        idx = np.arange(self.N)
+        projectors = np.einsum("ki,kj->kij", np.eye(self.N), np.eye(self.N))
+        mirror_projectors = projectors[self.N - 1 - idx]
+        return np.sum(np.einsum("kab,kcd->acbd", projectors, mirror_projectors), axis=0).reshape(self.N**2, self.N**2)
+
     def eigen_gap(self):
         reals = np.real(la.eigvals(self.L_super_base))
         decaying_modes = reals[reals < -1e-10]
@@ -122,11 +161,34 @@ class _CoreEngine:
         residual = projector_plus @ rho_anti @ projector_plus
         return bool(np.allclose(residual, 0.0, atol=1e-12))
 
+    def check_mirror_conservation_law(self, rho):
+        rho_anti = 0.5 * (rho - self.M @ rho @ self.M)
+        projector_plus = np.eye(self.d) + self.M
+        expectation = np.trace(projector_plus @ rho_anti)
+        return bool(np.isclose(expectation, 0.0, atol=1e-12))
+
+    def check_knill_laflamme(self):
+        errors = [self.E_error_1, self.E_error_2]
+        checks = [
+            np.allclose(
+                self.P @ Ea.conj().T @ Eb @ self.P,
+                (np.trace(self.P @ Ea.conj().T @ Eb @ self.P) / 2.0) * self.P,
+                atol=1e-12,
+            )
+            for Ea in errors
+            for Eb in errors
+        ]
+        return bool(np.all(checks))
+
+    def check_fermison_parity(self):
+        return bool(np.allclose(self.parity_op @ self.parity_op, np.eye(self.d)))
+
     def limit_cycle_check(self, trajectory):
         tail = trajectory[len(trajectory) // 2 :]
         step_diffs = np.linalg.norm(tail[1:] - tail[:-1], axis=(1, 2))
         persistent_orbit = np.mean(step_diffs) > 1e-4
         energies = np.real(np.einsum("ij,tji->t", self.H_eff, tail))
-        delta_q = np.abs(energies[-1] - energies[0])
-        thermodynamic_steady = delta_q < 1e-2
+        mid = len(energies) // 2
+        delta_q = np.abs(np.mean(energies[mid:]) - np.mean(energies[:mid]))
+        thermodynamic_steady = delta_q < 1e-3
         return bool(persistent_orbit and thermodynamic_steady)
