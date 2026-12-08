@@ -29,31 +29,29 @@ class _CoreEngine:
         self.M = np.zeros((d, d), dtype=complex)
         self.M[idx, d - 1 - idx] = 1.0
 
+        phase_g = np.exp(1j * np.pi / self.phi)
+        norm_g = np.sqrt(1.0 + (1.0 / self.phi) ** 2)
+
         self.E_omni = np.zeros((d, d), dtype=complex)
-        self.E_omni[1, 0] = 1.0
-        self.E_omni[1, 2] = 1.0
-        self.E_omni[1, 4] = 1.0
+        self.E_omni[1, [0, 2, 4]] = 1.0 / norm_g
+        self.E_omni[3, [0, 2, 4]] = (phase_g / self.phi) / norm_g
 
         self.E_mirror = np.zeros((d, d), dtype=complex)
-        self.E_mirror[3, 4] = 1.0
-        self.E_mirror[3, 2] = 1.0
-        self.E_mirror[3, 0] = 1.0
+        self.E_mirror[1, [0, 2, 4]] = -(np.conj(phase_g) / self.phi) / norm_g
+        self.E_mirror[3, [0, 2, 4]] = 1.0 / norm_g
 
         self.L_monolithic = self.P @ self.E_omni @ self.I_minus_P
         self.L_mirror_channel = self.P @ self.E_mirror @ self.I_minus_P
         self.L_base = np.sqrt(self.gamma) * self.L_monolithic
-        self.L_mirror = np.sqrt(self.gamma) * self.L_mirror_channel
+        self.L_mirror = np.sqrt(self.gamma / self.phi) * self.L_mirror_channel
         self.L_dag = self.L_base.conj().T
 
-        golden_phase = np.exp(1j * np.pi / self.phi)
         H_cycle = np.zeros((d, d), dtype=complex)
-        H_cycle[1, 3] = self.beta * golden_phase
-        H_cycle[3, 1] = self.beta * np.conj(golden_phase)
-        H_cycle[1, 1] = 0.5 * self.beta
-        H_cycle[3, 3] = -0.5 * self.beta
+        H_cycle[1, 3] = self.beta
+        H_cycle[3, 1] = self.beta
         self.H_eff = 0.5 * (H_cycle + self.M @ H_cycle @ self.M)
 
-        H_twist = self.beta * (self.P @ self.M @ self.P)
+        H_twist = (self.beta / self.phi) * (self.P @ self.M @ self.P)
         self.H_twist_super = self._build_hamiltonian(H_twist)
 
         self.L_super_base = self._build_lindblad(self.L_base) + self._build_lindblad(self.L_mirror)
