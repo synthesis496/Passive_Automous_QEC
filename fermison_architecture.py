@@ -34,6 +34,11 @@ class FermisonArchitecture:
     def get_fibonacci_time_grid(self):
         return self.engine.fibonacci_time_grid(self.steps)
 
+    def get_friendship_residual(self):
+        traj = self.evolve_trajectory()
+        tau_grid = self.get_fibonacci_time_grid()
+        return self.engine.friendship_infinity_residual(traj, tau_grid)
+
     def validate_limit_cycle(self):
         traj = self.evolve_trajectory()
         return self.engine.limit_cycle_check(traj)
@@ -48,12 +53,14 @@ class FermisonArchitecture:
         return bool(self.engine.eigen_gap() > 0.0)
 
     def validate_blueprint_symmetries(self, rho):
+        traj = self.evolve_trajectory()
+        tau_grid = self.get_fibonacci_time_grid()
         involution = self.engine.check_mirror_involution()
-        commutation = self.engine.check_hamiltonian_mirror_symmetry()
+        friendship_limit = self.engine.check_friendship_infinity_limit(traj, tau_grid)
         anti_cascade = self.engine.check_anti_cascade_cancellation(rho)
         conservation = self.engine.check_mirror_conservation_law(rho)
         parity = self.engine.check_fermison_parity()
-        return bool(involution and commutation and anti_cascade and conservation and parity)
+        return bool(involution and friendship_limit and anti_cascade and conservation and parity)
 
     def get_fibonacci_sequence(self, n):
         return self.engine.fibonacci(n)
