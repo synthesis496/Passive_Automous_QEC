@@ -4,7 +4,7 @@ from fermison_core import _CoreEngine
 
 
 class FermisonArchitecture:
-    def __init__(self, gamma=0.1, dt=0.01, steps=1000, N=32, beta=1.2, sigma=0.05, alpha=0.5):
+    def __init__(self, gamma=0.25, dt=0.01, steps=2000, N=32, beta=1.8, sigma=0.05, alpha=0.5):
         self.gamma = gamma
         self.dt = dt
         self.steps = steps
@@ -21,7 +21,8 @@ class FermisonArchitecture:
 
     def _build_initial_state(self):
         rho = np.zeros((self.d, self.d), dtype=complex)
-        rho[2, 2] = 1.0
+        rho[0, 0] = 0.5
+        rho[4, 4] = 0.5
         return rho
 
     def evolve(self):
