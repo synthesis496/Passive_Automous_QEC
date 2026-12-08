@@ -3,7 +3,7 @@ from fermison_architecture import FermisonArchitecture
 
 
 def test_architecture_outputs():
-    arch = FermisonArchitecture(gamma=0.1, dt=0.01, steps=1000, N=32)
+    arch = FermisonArchitecture(gamma=0.25, dt=0.01, steps=2000, N=32)
 
     assert arch.validate_limit_cycle()
     assert arch.validate_no_traps()
@@ -18,8 +18,8 @@ def test_architecture_outputs():
 
     traj = arch.evolve_trajectory()
     tau_grid = arch.get_fibonacci_time_grid()
-    assert traj.shape == (1001, 5, 5)
-    assert tau_grid.shape == (1001,)
+    assert traj.shape == (2001, 5, 5)
+    assert tau_grid.shape == (2001,)
     assert np.all(np.diff(tau_grid) > 0.0)
 
     fib = arch.get_fibonacci_sequence(10)
