@@ -3,43 +3,35 @@ import os
 import numpy as np
 from fermison_architecture import FermisonArchitecture
 
+def run_architecture_test():
+    arch = FermisonArchitecture(gamma=0.1, dt=0.01, steps=1000, N=32)
+    results = {
+        "Dark_State_Stability": arch.validate_dark_state(),
+        "No_Traps": arch.validate_no_traps(),
+        "Convergence_Rate": arch.validate_convergence(),
+        "Evolved_Density_Matrix": arch.evolve(),
+        "Fibonacci_Sequence_10": arch.get_fibonacci_sequence(10),
+        "Omni_Mirror_Network_Matrix": arch.build_omni_mirror_network(),
+        "Fibonacci_Clock_Frequencies": arch.build_fibonacci_clock()
+    }
+    return results
+
 def main():
     os.makedirs("results", exist_ok=True)
+    raw_results = run_architecture_test()
 
-    model = FermisonArchitecture(gamma=0.1, dt=0.01, steps=1000, N=32)
-    final_state = model.evolve()
-
-    metrics = {
-        "dark_state_valid": bool(model.validate_dark_state()),
-        "no_traps_valid": bool(model.validate_no_traps()),
-        "convergence_valid": bool(model.validate_convergence()),
-        "trace_final_state": float(np.real(np.trace(final_state))),
-        "state_populations": np.real(np.diag(final_state)).tolist()
+    serializable_results = {
+        "Dark_State_Stability": bool(raw_results["Dark_State_Stability"]),
+        "No_Traps": bool(raw_results["No_Traps"]),
+        "Convergence_Rate": bool(raw_results["Convergence_Rate"]),
+        "Final_Populations": np.real(np.diag(raw_results["Evolved_Density_Matrix"])).tolist(),
+        "Fibonacci_Sequence_10": np.asarray(raw_results["Fibonacci_Sequence_10"]).tolist(),
+        "Fibonacci_Clock_Frequencies": np.asarray(raw_results["Fibonacci_Clock_Frequencies"]).tolist(),
+        "Omni_Mirror_Shape": list(np.asarray(raw_results["Omni_Mirror_Network_Matrix"]).shape)
     }
 
-    with open("results/metrics.json", "w") as f:
-        json.dump(metrics, f, indent=4)
-
-    summary_md = f"""
-### 🔬 Passive QEC Simulation Results
-
-| Metric | Value |
-| :--- | :--- |
-| **Dark-State Check** | `{metrics['dark_state_valid']}` |
-| **No-Traps Check** | `{metrics['no_traps_valid']}` |
-| **Convergence Check** | `{metrics['convergence_valid']}` |
-| **Trace(ρ_final)** | `{metrics['trace_final_state']:.6f}` |
-
-**Final State Populations (States 0 to 4):**
-`{[round(p, 5) for p in metrics['state_populations']]}`
-"""
-    summary_file = os.getenv("GITHUB_STEP_SUMMARY")
-    if summary_file:
-        with open(summary_file, "a") as f:
-            f.write(summary_md)
-    else:
-        print(summary_md)
+    with open("results/architecture_results.json", "w") as f:
+        json.dump(serializable_results, f, indent=4)
 
 if __name__ == "__main__":
     main()
-
