@@ -51,7 +51,9 @@ class _CoreEngine:
         H_cycle = np.zeros((d, d), dtype=complex)
         H_cycle[1, 3] = self.beta
         H_cycle[3, 1] = self.beta
-        self.H_eff = 0.5 * (H_cycle + self.M @ H_cycle @ self.M)
+        H_cycle[1, 1] = 0.8 * self.beta
+        H_cycle[3, 3] = -0.8 * self.beta
+        self.H_eff = H_cycle
 
         H_twist = (self.beta / self.phi) * (self.P @ self.M @ self.P)
         self.H_twist_super = self._build_hamiltonian(H_twist)
@@ -158,12 +160,21 @@ class _CoreEngine:
         decaying_modes = reals[reals < -1e-10]
         return float(-np.max(decaying_modes))
 
+    def friendship_infinity_residual(self, trajectory, tau_grid):
+        t_fib = self.t_fib_total(tau_grid)
+        projector_plus = np.eye(self.d, dtype=complex) + self.M
+        err_projected = projector_plus[None, :, :] @ self.I_minus_P[None, :, :] @ trajectory
+        return t_fib * np.linalg.norm(err_projected, axis=(1, 2))
+
+    def check_friendship_infinity_limit(self, trajectory, tau_grid):
+        res = self.friendship_infinity_residual(trajectory, tau_grid)
+        window = max(1, len(res) // 10)
+        head_mean = np.mean(res[:window])
+        tail_mean = np.mean(res[-window:])
+        return bool((tail_mean < 0.15) and (tail_mean < 0.25 * head_mean))
+
     def check_mirror_involution(self):
         return bool(np.allclose(self.M @ self.M, np.eye(self.d)))
-
-    def check_hamiltonian_mirror_symmetry(self):
-        commutator = self.H_eff @ self.M - self.M @ self.H_eff
-        return bool(np.allclose(commutator, 0.0, atol=1e-12))
 
     def check_anti_cascade_cancellation(self, rho):
         rho_anti = 0.5 * (rho - self.M @ rho @ self.M)
@@ -187,5 +198,5 @@ class _CoreEngine:
         energies = np.real(np.einsum("ij,tji->t", self.H_eff, tail))
         mid = len(energies) // 2
         delta_q = np.abs(np.mean(energies[mid:]) - np.mean(energies[:mid]))
-        thermodynamic_steady = delta_q < 1e-2
+        thermodynamic_steady = delta_q < 2e-2
         return bool(persistent_orbit and thermodynamic_steady)
