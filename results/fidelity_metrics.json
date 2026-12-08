@@ -1,5 +1,8 @@
 {
-    "initial_fidelity": 0.5999999999999983,
-    "final_fidelity": 0.8016867314630207,
-    "max_fidelity": 0.8016867314630207
+    "environmental_noise_rate": 0.08,
+    "steady_fidelity_unprotected": 0.16393783180171614,
+    "steady_fidelity_standard_qec": 0.5052050717096964,
+    "steady_fidelity_fibonacci_qec": 0.5492210626962658,
+    "quantum_survival_gain_factor": 3.3501788858629786,
+    "break_even_achieved": true
 }
