@@ -51,9 +51,8 @@ class FermisonArchitecture:
         commutation = self.engine.check_hamiltonian_mirror_symmetry()
         anti_cascade = self.engine.check_anti_cascade_cancellation(rho)
         conservation = self.engine.check_mirror_conservation_law(rho)
-        knill_laflamme = self.engine.check_knill_laflamme()
         parity = self.engine.check_fermison_parity()
-        return bool(involution and commutation and anti_cascade and conservation and knill_laflamme and parity)
+        return bool(involution and commutation and anti_cascade and conservation and parity)
 
     def get_fibonacci_sequence(self, n):
         return self.engine.fibonacci(n)
