@@ -4,14 +4,14 @@ from fermison_core import _CoreEngine
 
 
 class FermisonArchitecture:
-    def __init__(self, gamma=0.1, dt=0.01, steps=1000, N=32, beta=1.2, sigma=0.05):
+    def __init__(self, gamma=0.1, dt=0.01, steps=1000, N=32, beta=1.2, sigma=0.05, alpha=0.5):
         self.gamma = gamma
         self.dt = dt
         self.steps = steps
         self.N = N
         self.d = 5
         self.attractor_dim = 2
-        self.engine = _CoreEngine(N=N, d=self.d, gamma=gamma, t0=dt, beta=beta, sigma=sigma)
+        self.engine = _CoreEngine(N=N, d=self.d, gamma=gamma, t0=dt, beta=beta, sigma=sigma, alpha=alpha)
         self.L_heal = self.engine.L_base
         self.U_fold = self.engine.M
         self.H_eff = self.engine.H_eff
@@ -50,7 +50,10 @@ class FermisonArchitecture:
         involution = self.engine.check_mirror_involution()
         commutation = self.engine.check_hamiltonian_mirror_symmetry()
         anti_cascade = self.engine.check_anti_cascade_cancellation(rho)
-        return bool(involution and commutation and anti_cascade)
+        conservation = self.engine.check_mirror_conservation_law(rho)
+        knill_laflamme = self.engine.check_knill_laflamme()
+        parity = self.engine.check_fermison_parity()
+        return bool(involution and commutation and anti_cascade and conservation and knill_laflamme and parity)
 
     def get_fibonacci_sequence(self, n):
         return self.engine.fibonacci(n)
@@ -60,4 +63,7 @@ class FermisonArchitecture:
 
     def build_fibonacci_clock(self):
         tau_grid = self.engine.fibonacci_time_grid(self.N)[:-1]
-        return self.engine.t_fib_fold(tau_grid)
+        return self.engine.t_fib_total(tau_grid)
+
+    def get_spectral_density(self, omega_array):
+        return self.engine.fibonacci_spectral_density(omega_array)
