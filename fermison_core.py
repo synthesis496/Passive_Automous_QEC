@@ -23,10 +23,17 @@ class _CoreEngine:
         self.P[1, 1] = 1.0
         self.I_minus_P = np.eye(d, dtype=complex) - self.P
 
+        idx = np.arange(d)
+        self.M = np.zeros((d, d), dtype=complex)
+        self.M[idx, d - 1 - idx] = 1.0
+
         self.E_omni = np.zeros((d, d), dtype=complex)
         self.E_omni[0, 2] = 1.0
         self.E_omni[1, 3] = 1.0
         self.E_omni[0, 4] = 1.0
+
+        self.E_mirror = np.zeros((d, d), dtype=complex)
+        self.E_mirror[1, 4] = 1.0
 
         self.E_error_1 = np.zeros((d, d), dtype=complex)
         self.E_error_1[2, 0] = 1.0
@@ -37,12 +44,10 @@ class _CoreEngine:
         self.E_error_2[2, 1] = 1.0
 
         self.L_monolithic = self.P @ self.E_omni @ self.I_minus_P
+        self.L_mirror_channel = self.P @ self.E_mirror @ self.I_minus_P
         self.L_base = np.sqrt(self.gamma) * self.L_monolithic
+        self.L_mirror = np.sqrt(self.gamma) * self.L_mirror_channel
         self.L_dag = self.L_base.conj().T
-
-        idx = np.arange(d)
-        self.M = np.zeros((d, d), dtype=complex)
-        self.M[idx, d - 1 - idx] = 1.0
 
         self.parity_op = np.diag(np.exp(1j * np.pi * idx))
 
@@ -51,7 +56,7 @@ class _CoreEngine:
         H_cycle[1, 0] = self.beta
         self.H_eff = 0.5 * (H_cycle + self.M @ H_cycle @ self.M)
 
-        self.L_super_base = self._build_lindblad(self.L_base)
+        self.L_super_base = self._build_lindblad(self.L_base) + self._build_lindblad(self.L_mirror)
         self.H_super = self._build_hamiltonian(self.H_eff)
 
     def _build_lindblad(self, L):
@@ -103,7 +108,7 @@ class _CoreEngine:
     def l_heal_t(self, tau_array):
         t_fib = self.t_fib_total(tau_array)
         amp = np.sqrt(self.gamma * t_fib)[:, None, None]
-        return amp * self.L_monolithic[None, :, :]
+        return amp * (self.L_monolithic + self.L_mirror_channel)[None, :, :]
 
     def _build_propagators(self, steps):
         dt_fib = self.fibonacci_time_steps(steps)
@@ -137,7 +142,6 @@ class _CoreEngine:
         return A
 
     def u_fold_tensor(self):
-        A = self.omni_mirror()
         idx = np.arange(self.N)
         projectors = np.einsum("ki,kj->kij", np.eye(self.N), np.eye(self.N))
         mirror_projectors = projectors[self.N - 1 - idx]
