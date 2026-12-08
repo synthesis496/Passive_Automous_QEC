@@ -18,24 +18,26 @@ class _CoreEngine:
 
     def _build_operators(self):
         d = self.d
+        idx = np.arange(d)
+        self.parity_op = np.diag(np.exp(1j * np.pi * idx))
+
         self.P = np.zeros((d, d), dtype=complex)
         self.P[1, 1] = 1.0
-        self.P[2, 2] = 1.0
+        self.P[3, 3] = 1.0
         self.I_minus_P = np.eye(d, dtype=complex) - self.P
 
-        idx = np.arange(d)
         self.M = np.zeros((d, d), dtype=complex)
         self.M[idx, d - 1 - idx] = 1.0
 
         self.E_omni = np.zeros((d, d), dtype=complex)
-        self.E_omni[2, 0] = 1.0
-        self.E_omni[2, 4] = 1.0
-        self.E_omni[1, 3] = 1.0
+        self.E_omni[1, 0] = 1.0
+        self.E_omni[1, 2] = 1.0
+        self.E_omni[1, 4] = 1.0
 
         self.E_mirror = np.zeros((d, d), dtype=complex)
-        self.E_mirror[1, 0] = 1.0
-        self.E_mirror[1, 4] = 1.0
-        self.E_mirror[2, 3] = 1.0
+        self.E_mirror[3, 4] = 1.0
+        self.E_mirror[3, 2] = 1.0
+        self.E_mirror[3, 0] = 1.0
 
         self.L_monolithic = self.P @ self.E_omni @ self.I_minus_P
         self.L_mirror_channel = self.P @ self.E_mirror @ self.I_minus_P
@@ -43,15 +45,16 @@ class _CoreEngine:
         self.L_mirror = np.sqrt(self.gamma) * self.L_mirror_channel
         self.L_dag = self.L_base.conj().T
 
-        self.parity_op = np.diag(np.exp(1j * np.pi * idx))
-
         golden_phase = np.exp(1j * np.pi / self.phi)
         H_cycle = np.zeros((d, d), dtype=complex)
-        H_cycle[1, 2] = self.beta * golden_phase
-        H_cycle[2, 1] = self.beta * np.conj(golden_phase)
+        H_cycle[1, 3] = self.beta * golden_phase
+        H_cycle[3, 1] = self.beta * np.conj(golden_phase)
         H_cycle[1, 1] = 0.5 * self.beta
-        H_cycle[2, 2] = -0.5 * self.beta
+        H_cycle[3, 3] = -0.5 * self.beta
         self.H_eff = 0.5 * (H_cycle + self.M @ H_cycle @ self.M)
+
+        H_twist = self.beta * (self.P @ self.M @ self.P)
+        self.H_twist_super = self._build_hamiltonian(H_twist)
 
         self.L_super_base = self._build_lindblad(self.L_base) + self._build_lindblad(self.L_mirror)
         self.H_super = self._build_hamiltonian(self.H_eff)
@@ -110,9 +113,14 @@ class _CoreEngine:
     def _build_propagators(self, steps):
         dt_fib = self.fibonacci_time_steps(steps)
         tau_nodes = np.cumsum(dt_fib) - dt_fib
-        t_fib_gate = self.t_fib_total(tau_nodes)[:, None, None]
-        twist_mod = (1.0 + 0.5 * np.sin(self.phi * tau_nodes))[:, None, None]
-        L_total_tau = twist_mod * self.H_super[None, :, :] + t_fib_gate * self.L_super_base[None, :, :]
+        gate_heal = self.t_fib_total(tau_nodes)[:, None, None]
+        gate_drive = (1.0 + self.t_fib_fold(tau_nodes))[:, None, None]
+        gate_mirror = self.t_fib_sym(tau_nodes)[:, None, None]
+        L_total_tau = (
+            gate_drive * self.H_super[None, :, :]
+            + gate_mirror * self.H_twist_super[None, :, :]
+            + gate_heal * self.L_super_base[None, :, :]
+        )
         return la.expm(L_total_tau * dt_fib[:, None, None])
 
     def evolve(self, rho0, steps):
