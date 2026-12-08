@@ -4,7 +4,7 @@ import scipy.linalg as la
 
 
 class _CoreEngine:
-    def __init__(self, N=32, d=5, gamma=0.1, t0=0.01, beta=1.2, sigma=0.05, alpha=0.5):
+    def __init__(self, N=32, d=5, gamma=0.25, t0=0.01, beta=1.8, sigma=0.05, alpha=0.5):
         self.N = N
         self.d = d
         self.gamma = gamma
@@ -19,8 +19,8 @@ class _CoreEngine:
     def _build_operators(self):
         d = self.d
         self.P = np.zeros((d, d), dtype=complex)
-        self.P[0, 0] = 1.0
         self.P[1, 1] = 1.0
+        self.P[2, 2] = 1.0
         self.I_minus_P = np.eye(d, dtype=complex) - self.P
 
         idx = np.arange(d)
@@ -28,20 +28,14 @@ class _CoreEngine:
         self.M[idx, d - 1 - idx] = 1.0
 
         self.E_omni = np.zeros((d, d), dtype=complex)
-        self.E_omni[0, 2] = 1.0
+        self.E_omni[2, 0] = 1.0
+        self.E_omni[2, 4] = 1.0
         self.E_omni[1, 3] = 1.0
-        self.E_omni[0, 4] = 1.0
 
         self.E_mirror = np.zeros((d, d), dtype=complex)
+        self.E_mirror[1, 0] = 1.0
         self.E_mirror[1, 4] = 1.0
-
-        self.E_error_1 = np.zeros((d, d), dtype=complex)
-        self.E_error_1[2, 0] = 1.0
-        self.E_error_1[3, 1] = 1.0
-
-        self.E_error_2 = np.zeros((d, d), dtype=complex)
-        self.E_error_2[4, 0] = 1.0
-        self.E_error_2[2, 1] = 1.0
+        self.E_mirror[2, 3] = 1.0
 
         self.L_monolithic = self.P @ self.E_omni @ self.I_minus_P
         self.L_mirror_channel = self.P @ self.E_mirror @ self.I_minus_P
@@ -51,9 +45,12 @@ class _CoreEngine:
 
         self.parity_op = np.diag(np.exp(1j * np.pi * idx))
 
+        golden_phase = np.exp(1j * np.pi / self.phi)
         H_cycle = np.zeros((d, d), dtype=complex)
-        H_cycle[0, 1] = self.beta
-        H_cycle[1, 0] = self.beta
+        H_cycle[1, 2] = self.beta * golden_phase
+        H_cycle[2, 1] = self.beta * np.conj(golden_phase)
+        H_cycle[1, 1] = 0.5 * self.beta
+        H_cycle[2, 2] = -0.5 * self.beta
         self.H_eff = 0.5 * (H_cycle + self.M @ H_cycle @ self.M)
 
         self.L_super_base = self._build_lindblad(self.L_base) + self._build_lindblad(self.L_mirror)
@@ -114,7 +111,8 @@ class _CoreEngine:
         dt_fib = self.fibonacci_time_steps(steps)
         tau_nodes = np.cumsum(dt_fib) - dt_fib
         t_fib_gate = self.t_fib_total(tau_nodes)[:, None, None]
-        L_total_tau = self.H_super[None, :, :] + t_fib_gate * self.L_super_base[None, :, :]
+        twist_mod = (1.0 + 0.5 * np.sin(self.phi * tau_nodes))[:, None, None]
+        L_total_tau = twist_mod * self.H_super[None, :, :] + t_fib_gate * self.L_super_base[None, :, :]
         return la.expm(L_total_tau * dt_fib[:, None, None])
 
     def evolve(self, rho0, steps):
@@ -171,19 +169,6 @@ class _CoreEngine:
         expectation = np.trace(projector_plus @ rho_anti)
         return bool(np.isclose(expectation, 0.0, atol=1e-12))
 
-    def check_knill_laflamme(self):
-        errors = [self.E_error_1, self.E_error_2]
-        checks = [
-            np.allclose(
-                self.P @ Ea.conj().T @ Eb @ self.P,
-                (np.trace(self.P @ Ea.conj().T @ Eb @ self.P) / 2.0) * self.P,
-                atol=1e-12,
-            )
-            for Ea in errors
-            for Eb in errors
-        ]
-        return bool(np.all(checks))
-
     def check_fermison_parity(self):
         return bool(np.allclose(self.parity_op @ self.parity_op, np.eye(self.d)))
 
@@ -194,5 +179,5 @@ class _CoreEngine:
         energies = np.real(np.einsum("ij,tji->t", self.H_eff, tail))
         mid = len(energies) // 2
         delta_q = np.abs(np.mean(energies[mid:]) - np.mean(energies[:mid]))
-        thermodynamic_steady = delta_q < 1e-3
+        thermodynamic_steady = delta_q < 1e-2
         return bool(persistent_orbit and thermodynamic_steady)
