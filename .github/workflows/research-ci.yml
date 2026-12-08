@@ -5,7 +5,10 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
-  workflow_dispatch: # เพิ่มปุ่มให้กดสั่งรันเองได้ทุกเมื่อบนหน้าเว็บ GitHub
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   run-research-pipeline:
@@ -37,9 +40,9 @@ jobs:
       run: |
         python scripts/run_experiment.py
 
-    - name: 6. Upload Experiment Results (Artifacts)
-      uses: actions/upload-artifact@v4
-      with:
-        name: experiment-results-run-${{ github.run_number }}
-        path: results/
-        retention-days: 90
+    - name: 6. Commit and Push Results to Repo
+      run: |
+        git config --local user.email "github-actions[bot]@https://github.com"
+        git config --local user.name "github-actions[bot]"
+        git add results/
+        git diff --staged --quiet || (git commit -m "chore: update experiment results [skip ci]" && git push)
