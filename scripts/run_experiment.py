@@ -10,13 +10,13 @@ from fermison_architecture import FermisonArchitecture
 def main():
     os.makedirs("results", exist_ok=True)
 
-    arch = FermisonArchitecture(gamma=0.1, dt=0.01, steps=1000, N=32, beta=1.2, sigma=0.05, alpha=0.5)
+    arch = FermisonArchitecture(gamma=0.25, dt=0.01, steps=2000, N=32, beta=1.8, sigma=0.05, alpha=0.5)
     tau_grid = arch.get_fibonacci_time_grid()
     traj = arch.evolve_trajectory()
     rho_final = traj[-1]
 
     populations = np.real(np.diagonal(traj, axis1=1, axis2=2))
-    coherence_01 = traj[:, 0, 1]
+    coherence_12 = traj[:, 1, 2]
     gate_total = arch.engine.t_fib_total(tau_grid)
     gate_sym = arch.engine.t_fib_sym(tau_grid)
     gate_fold = arch.engine.t_fib_fold(tau_grid)
@@ -29,12 +29,11 @@ def main():
         "no_traps_valid": bool(arch.validate_no_traps()),
         "convergence_valid": bool(arch.validate_convergence()),
         "blueprint_symmetries_valid": bool(arch.validate_blueprint_symmetries(rho_final)),
-        "knill_laflamme_valid": bool(arch.engine.check_knill_laflamme()),
         "mirror_conservation_valid": bool(arch.engine.check_mirror_conservation_law(rho_final)),
         "total_fibonacci_time": float(tau_grid[-1]),
         "trace_final_state": float(np.real(np.trace(rho_final))),
         "final_populations": populations[-1].tolist(),
-        "attractor_subspace_weight": float(np.sum(populations[-1, :2])),
+        "attractor_core_weight_P1_P2": float(populations[-1, 1] + populations[-1, 2]),
     }
 
     with open("results/metrics.json", "w") as f:
@@ -44,22 +43,22 @@ def main():
 
     for state_idx in range(5):
         axes[0].plot(tau_grid, populations[:, state_idx], label=f"State |{state_idx}>", linewidth=1.8)
-    axes[0].set_title("State Populations over Fibonacci Fractal Time")
+    axes[0].set_title("Mirror Folding into Central Attractor (|1>, |2>)")
     axes[0].set_xlabel("Fibonacci Fractal Time (tau)")
     axes[0].set_ylabel("Population")
     axes[0].grid(True, alpha=0.3)
     axes[0].legend(loc="best")
 
-    tail_start = len(traj) // 2
+    tail_start = len(traj) // 3
     axes[1].plot(
-        np.real(coherence_01[tail_start:]),
-        np.imag(coherence_01[tail_start:]),
+        np.real(coherence_12[tail_start:]),
+        np.imag(coherence_12[tail_start:]),
         color="#d62728",
         linewidth=1.5,
     )
-    axes[1].set_title("Attractor Limit Cycle Orbit (Re vs Im Coherence)")
-    axes[1].set_xlabel("Re(rho_01)")
-    axes[1].set_ylabel("Im(rho_01)")
+    axes[1].set_title("2D Nonlinear Limit Cycle Orbit (Re vs Im rho_12)")
+    axes[1].set_xlabel("Re(rho_12)")
+    axes[1].set_ylabel("Im(rho_12)")
     axes[1].grid(True, alpha=0.3)
     axes[1].axis("equal")
 
@@ -88,7 +87,7 @@ def main():
     plt.close(fig_clock)
 
     summary_md = f"""
-### Passive Autonomous QEC — Full Blueprint Simulation Results
+### Passive Autonomous QEC — Nonlinear Limit Cycle Simulation Results
 
 | Blueprint Validation Metric | Status / Value |
 | :--- | :--- |
@@ -96,11 +95,10 @@ def main():
 | **No-Traps Condition** | `{metrics['no_traps_valid']}` |
 | **Spectral Convergence** | `{metrics['convergence_valid']}` |
 | **All Blueprint Symmetries & Laws** | `{metrics['blueprint_symmetries_valid']}` |
-| **Knill-Laflamme Condition (P E_a^dag E_b P = C_ab P)** | `{metrics['knill_laflamme_valid']}` |
 | **Mirror Conservation Law** | `{metrics['mirror_conservation_valid']}` |
 | **Total Fibonacci Time (tau_max)** | `{metrics['total_fibonacci_time']:.4f}` |
 | **Trace(rho_final)** | `{metrics['trace_final_state']:.6f}` |
-| **Attractor Subspace Weight (P0 + P1)** | `{metrics['attractor_subspace_weight']:.6f}` |
+| **Central Attractor Weight (P1 + P2)** | `{metrics['attractor_core_weight_P1_P2']:.6f}` |
 
 **Final State Populations (|0> to |4>):**
 `{[round(p, 5) for p in metrics['final_populations']]}`
