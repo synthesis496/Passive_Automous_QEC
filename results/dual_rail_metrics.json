@@ -3,10 +3,10 @@
     "coupling_strength_g": 0.45,
     "steady_rail_a_fidelity_unprotected": 0.24566858306116596,
     "steady_rail_a_fidelity_single_rail": 0.5627974882095033,
-    "steady_rail_a_fidelity_dual_rail": 0.6727567742139164,
-    "dual_rail_fidelity_advantage": 0.10995928600441318,
+    "steady_rail_a_fidelity_dual_rail": 0.7456491657477269,
+    "dual_rail_fidelity_advantage": 0.18285167753822362,
     "steady_leakage_population_single_rail": 0.09382566377733091,
-    "steady_leakage_population_dual_rail": 0.19409806589512651,
-    "leakage_reduction_factor": 0.48339308969738026,
-    "anti_cascade_steady_residual": 0.8911492400038054
+    "steady_leakage_population_dual_rail": 0.07181504840049294,
+    "leakage_reduction_factor": 1.3064902950993054,
+    "anti_cascade_steady_residual": 1.0055618801845119
 }
