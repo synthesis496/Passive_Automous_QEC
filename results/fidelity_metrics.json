@@ -1,8 +1,45 @@
 {
-    "environmental_noise_rate": 0.08,
-    "steady_fidelity_unprotected": 0.16393783188533506,
-    "steady_fidelity_standard_qec": 0.5052050847346805,
-    "steady_fidelity_fibonacci_qec": 0.5492210760268187,
-    "quantum_survival_gain_factor": 3.350178965468854,
-    "break_even_achieved": true
+    "noise_model": {
+        "type": "Composite Standard Qudit Noise (Amplitude Damping + Pure Dephasing + Core Leakage)",
+        "gamma_damping": 0.03,
+        "gamma_dephasing": 0.03,
+        "gamma_leakage": 0.04
+    },
+    "average_bloch_steady_fidelity_unprotected": 0.19961782349084403,
+    "average_bloch_steady_fidelity_standard_qec": 0.46913641498038117,
+    "average_bloch_steady_fidelity_fibonacci_qec": 0.48032476374774463,
+    "quantum_survival_gain_factor": 2.406221826027353,
+    "break_even_achieved": true,
+    "per_bloch_state_metrics": {
+        "|1>_L (North Pole)": {
+            "unprotected_tail": 0.21530596939211777,
+            "standard_tail": 0.4829763766224609,
+            "fibonacci_tail": 0.49041829821057226
+        },
+        "|3>_L (South Pole)": {
+            "unprotected_tail": 0.18682069006283175,
+            "standard_tail": 0.4559291918387493,
+            "fibonacci_tail": 0.46189057471041883
+        },
+        "|+>_L (X-Axis +)": {
+            "unprotected_tail": 0.22347166194850504,
+            "standard_tail": 0.495373221256327,
+            "fibonacci_tail": 0.5424357482177335
+        },
+        "|->_L (X-Axis -)": {
+            "unprotected_tail": 0.16581529731083222,
+            "standard_tail": 0.44076425171647154,
+            "fibonacci_tail": 0.4300993138906306
+        },
+        "|+i>_L (Y-Axis +)": {
+            "unprotected_tail": 0.20268988334286936,
+            "standard_tail": 0.47007987493162434,
+            "fibonacci_tail": 0.4723914949276724
+        },
+        "|-i>_L (Y-Axis -)": {
+            "unprotected_tail": 0.20360343888790783,
+            "standard_tail": 0.4696955735166538,
+            "fibonacci_tail": 0.4847131525294403
+        }
+    }
 }
