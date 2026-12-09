@@ -1,6 +1,6 @@
 {
     "architecture": "Hybrid Active-Passive QEC Interface (Fibonacci Spin-Locked)",
-    "spin_locked_dual_rail_steady_fidelity": 0.8390043558759953,
+    "spin_locked_dual_rail_steady_fidelity": 0.8390043558760015,
     "active_qec_alone_final_logical_error_rate": 0.23996497003817574,
     "hybrid_active_plus_passive_final_logical_error_rate": 0.006281596094994124,
     "logical_error_suppression_ratio": 38.20127343580823
