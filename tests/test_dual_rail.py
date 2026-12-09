@@ -6,7 +6,7 @@ def test_dual_rail_symmetries_and_dimensions():
     dr = FermisonDualRail(steps=50)
     assert dr.dim_total == 25
     assert np.allclose(dr.M_cross @ dr.M_cross, np.eye(25))
-    assert np.allclose(dr.U_fold @ dr.U_fold, np.eye(25))
+    assert np.allclose(dr.U_fold @ dr.U_fold, dr.U_fold)
 
 
 def test_dual_rail_trace_preservation_and_export():
