@@ -16,7 +16,7 @@ class _CoreEngine:
         self.psi = (1.0 - np.sqrt(5.0)) / 2.0
         self._build_operators()
 
-        def _build_operators(self):
+    def _build_operators(self):
         d = self.d
         idx = np.arange(d)
         self.parity_op = np.diag(np.exp(1j * np.pi * idx))
