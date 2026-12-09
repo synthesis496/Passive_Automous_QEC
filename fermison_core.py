@@ -16,7 +16,7 @@ class _CoreEngine:
         self.psi = (1.0 - np.sqrt(5.0)) / 2.0
         self._build_operators()
 
-    def _build_operators(self):
+        def _build_operators(self):
         d = self.d
         idx = np.arange(d)
         self.parity_op = np.diag(np.exp(1j * np.pi * idx))
@@ -29,24 +29,23 @@ class _CoreEngine:
         self.M = np.zeros((d, d), dtype=complex)
         self.M[idx, d - 1 - idx] = 1.0
 
-        err_idx = np.array([0, 2, 4])
-        angles = np.array([0.0, 2.0 * np.pi / self.phi, 4.0 * np.pi / self.phi])
-        phases_g = np.exp(1j * angles)
-        norm_g = np.sqrt(1.0 + (1.0 / self.phi) ** 2)
+        theta_mid = np.pi / self.phi
+        norm_side = np.sqrt(1.0 + (0.15 / self.phi) ** 2)
 
         self.E_omni = np.zeros((d, d), dtype=complex)
-        self.E_omni[1, err_idx] = 1.0 / norm_g
-        self.E_omni[3, err_idx] = (phases_g / self.phi) / norm_g
+        self.E_omni[1, 0] = 1.0 / norm_side
+        self.E_omni[3, 0] = (0.15 / self.phi) / norm_side
+        self.E_omni[1, 2] = 1.0 / np.sqrt(2.0)
+        self.E_omni[3, 2] = np.exp(1j * theta_mid) / np.sqrt(2.0)
+        self.E_omni[1, 4] = (0.15 / self.phi) / norm_side
+        self.E_omni[3, 4] = 1.0 / norm_side
 
-        self.E_mirror = np.zeros((d, d), dtype=complex)
-        self.E_mirror[1, err_idx] = -(np.conj(phases_g) / self.phi) / norm_g
-        self.E_mirror[3, err_idx] = 1.0 / norm_g
+        self.E_mirror = self.M @ self.E_omni @ self.M
 
         self.L_monolithic = self.P @ self.E_omni @ self.I_minus_P
         self.L_mirror_channel = self.P @ self.E_mirror @ self.I_minus_P
         self.L_base = np.sqrt(self.gamma) * self.L_monolithic
-        self.L_mirror = np.sqrt(self.gamma / self.phi) * self.L_mirror_channel
-        self.L_dag = self.L_base.conj().T
+        self.L_mirror = np.sqrt(self.gamma / self.phi) * self.L_mirror_channel/      
 
         H_cycle = np.zeros((d, d), dtype=complex)
         H_cycle[1, 3] = self.beta
