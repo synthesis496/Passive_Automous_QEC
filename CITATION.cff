@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this software or model in your research, please cite it as below."
+title: "Passive Autonomous QEC via Fibonacci Fractal Time & Nonlinear Limit Cycles"
+authors:
+  - name: "Chutiphong"
+doi: 10.5281/zenodo.23654324
+repository-code: "https://github.com/synthesis/496/Passive_Automous_QEC"
+license: AGPL-3.0
