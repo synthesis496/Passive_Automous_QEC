@@ -26,10 +26,10 @@ def main():
 
     steps = 1200
     dt = 0.01
-    gamma = 0.65
-    beta = 1.8
-    sigma = 0.08
-    g_couple = 0.45
+    gamma = 1.2
+    beta = 2.4
+    sigma = 0.12
+    g_couple = 1.5
 
     dual_rail = FermisonDualRail(
         gamma=gamma, dt=dt, steps=steps, N=32, beta=beta, sigma=sigma, g_couple=g_couple
