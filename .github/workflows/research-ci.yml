@@ -2,7 +2,7 @@ name: Research Experiment & Validation
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "dev-dual-rail" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -40,6 +40,7 @@ jobs:
       run: |
         python scripts/run_experiment.py
         python scripts/test_fidelity.py
+        python scripts/test_dual_rail_interface.py
 
     - name: 6. Commit and Push Results to Repo
       run: |
