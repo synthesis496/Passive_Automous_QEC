@@ -79,7 +79,7 @@ def apply_passive_prefilter_channel(rho, leak_suppression=0.92):
     K_heal3 = np.sqrt(leak_suppression / 2.0) * (P3 @ np.ones((d, d)) @ I_minus_P)
 
     out = K_keep @ rho @ K_keep.conj().T
-    for idx in:
+    for idx in [0, 2, 4]:
         pop = np.real(rho[idx, idx])
         out[1, 1] += 0.5 * leak_suppression * pop
         out[3, 3] += 0.5 * leak_suppression * pop
