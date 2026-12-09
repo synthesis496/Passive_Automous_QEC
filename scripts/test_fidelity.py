@@ -106,7 +106,7 @@ def propagate_trajectory(propagators, rho0, d=5):
 def main():
     os.makedirs("results", exist_ok=True)
 
-    arch = FermisonArchitecture(gamma=0.65, dt=0.01, steps=2000, N=32, beta=1.8, sigma=0.08, alpha=0.5)
+    arch = FermisonArchitecture(gamma=1.5, dt=0.01, steps=2000, N=40, beta=4.5, sigma=0.25, alpha=0.5)
     tau_grid = arch.get_fibonacci_time_grid()
 
     gamma_damp = 0.03
