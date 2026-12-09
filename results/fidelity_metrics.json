@@ -5,41 +5,41 @@
         "gamma_dephasing": 0.03,
         "gamma_leakage": 0.04
     },
-    "average_bloch_steady_fidelity_unprotected": 0.19961782349084403,
-    "average_bloch_steady_fidelity_standard_qec": 0.4824473824868006,
-    "average_bloch_steady_fidelity_fibonacci_qec": 0.4960573511607884,
-    "quantum_survival_gain_factor": 2.4850353665114544,
+    "average_bloch_steady_fidelity_unprotected": 0.1996193189726675,
+    "average_bloch_steady_fidelity_standard_qec": 0.5113711108492972,
+    "average_bloch_steady_fidelity_fibonacci_qec": 0.5341947946261109,
+    "quantum_survival_gain_factor": 2.676067613973047,
     "break_even_achieved": true,
     "per_bloch_state_metrics": {
         "|1>_L (North Pole)": {
-            "unprotected_tail": 0.21530596939211777,
-            "standard_tail": 0.4538142373272376,
-            "fibonacci_tail": 0.47816228417960494
+            "unprotected_tail": 0.21531687379375594,
+            "standard_tail": 0.47327434826644393,
+            "fibonacci_tail": 0.5058965355152504
         },
         "|3>_L (South Pole)": {
-            "unprotected_tail": 0.18682069006283175,
-            "standard_tail": 0.507911577624726,
-            "fibonacci_tail": 0.49227677364328903
+            "unprotected_tail": 0.18681788457851056,
+            "standard_tail": 0.5460260955324655,
+            "fibonacci_tail": 0.5563486310185003
         },
         "|+>_L (X-Axis +)": {
-            "unprotected_tail": 0.22347166194850504,
-            "standard_tail": 0.43328609081712377,
-            "fibonacci_tail": 0.49291946834078726
+            "unprotected_tail": 0.22346603115134717,
+            "standard_tail": 0.4437604312722008,
+            "fibonacci_tail": 0.5038582788950613
         },
         "|->_L (X-Axis -)": {
-            "unprotected_tail": 0.16581529731083222,
-            "standard_tail": 0.5427077154727699,
-            "fibonacci_tail": 0.54097658507291
+            "unprotected_tail": 0.1658213257239146,
+            "standard_tail": 0.590889703208972,
+            "fibonacci_tail": 0.5933057575953093
         },
         "|+i>_L (Y-Axis +)": {
-            "unprotected_tail": 0.20268988334286936,
-            "standard_tail": 0.47870633097317516,
-            "fibonacci_tail": 0.48704079254890775
+            "unprotected_tail": 0.20294411358192738,
+            "standard_tail": 0.5071871586261854,
+            "fibonacci_tail": 0.5281388881749686
         },
         "|-i>_L (Y-Axis -)": {
-            "unprotected_tail": 0.20360343888790783,
-            "standard_tail": 0.47825834270577117,
-            "fibonacci_tail": 0.4849682031792313
+            "unprotected_tail": 0.20334968500654937,
+            "standard_tail": 0.5070889281895156,
+            "fibonacci_tail": 0.5176206765575747
         }
     }
 }
