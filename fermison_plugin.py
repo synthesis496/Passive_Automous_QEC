@@ -1,4 +1,5 @@
 import numpy as np
+import scipy.linalg as la
 from fermison_architecture import FermisonArchitecture
 from fermison_dual_rail import FermisonDualRail
 from fermison_hardware_compiler import FibonacciHardwareCompiler
@@ -41,14 +42,10 @@ class UnifiedFermisonPlugin:
         return rho_5d
 
     def _decode_5d_to_2d(self, rho_5d):
-        rho_2d = np.array([
+        return np.array([
             [rho_5d[1, 1], rho_5d[1, 3]],
             [rho_5d[3, 1], rho_5d[3, 3]]
         ], dtype=complex)
-        trace = np.trace(rho_2d)
-        if np.abs(trace) > 1e-12:
-            return rho_2d / trace
-        return np.eye(2, dtype=complex) * 0.5
 
     def compute_kraus_operators(self, dim):
         choi = np.zeros((dim * dim, dim * dim), dtype=complex)
@@ -64,12 +61,19 @@ class UnifiedFermisonPlugin:
                     rho_out = self._evolve_5d_state(e_ij)
                 choi += np.kron(e_ij, rho_out)
 
+        choi = 0.5 * (choi + choi.conj().T)
         eigvals, eigvecs = np.linalg.eigh(choi)
-        kraus_ops = []
+        raw_kraus = []
         for val, vec in zip(eigvals, eigvecs.T):
             if val > 1e-10:
-                kraus_ops.append(np.sqrt(val) * vec.reshape((dim, dim), order="F"))
-        return kraus_ops
+                raw_kraus.append(np.sqrt(val) * vec.reshape((dim, dim), order="F"))
+
+        if not raw_kraus:
+            return [np.eye(dim, dtype=complex)]
+
+        completeness = sum(k.conj().T @ k for k in raw_kraus)
+        inv_sqrt = la.inv(la.sqrtm(completeness))
+        return [k @ inv_sqrt for k in raw_kraus]
 
     def to_qiskit_instruction(self):
         from qiskit.quantum_info import Kraus
@@ -92,25 +96,3 @@ class UnifiedFermisonPlugin:
                 return f"FibQEC[{mode_name}]"
 
         return CirqFermisonGate()
-
-
-if __name__ == "__main__":
-    from qiskit import QuantumCircuit
-    from qiskit.quantum_info import DensityMatrix
-    import cirq
-
-    plugin_dual = UnifiedFermisonPlugin(mode="dual_rail", steps=400)
-
-    qc = QuantumCircuit(1)
-    qc.h(0)
-    qc.append(plugin_dual.to_qiskit_instruction(), [0])
-    print("Qiskit Dual-Rail Output:\n", DensityMatrix(qc).data)
-
-    plugin_pulse = UnifiedFermisonPlugin(mode="pulse", duration_ns=150.0, dt_ns=1.0)
-    qudit = cirq.LineQid(0, dimension=5)
-    circuit = cirq.Circuit(plugin_pulse.to_cirq_gate().on(qudit))
-    psi_0 = np.zeros(5, dtype=complex)
-    psi_0[1] = 1.0 / np.sqrt(2.0)
-    psi_0[3] = 1.0 / np.sqrt(2.0)
-    res = cirq.DensityMatrixSimulator().simulate(circuit, initial_state=psi_0)
-    print("Cirq Pulse 5D Populations:\n", np.diag(res.final_density_matrix).real)
