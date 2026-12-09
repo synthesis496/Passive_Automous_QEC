@@ -26,7 +26,7 @@ def compute_leakage(traj, P_op):
 def main():
     os.makedirs("results", exist_ok=True)
 
-    steps = 400  # Optimized step count for 25D superoperator propagation
+    steps = 1200  # Optimized step count for 25D superoperator propagation
     dt = 0.01
     gamma = 0.65
     beta = 1.8
