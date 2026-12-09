@@ -45,7 +45,7 @@ class _CoreEngine:
         self.L_monolithic = self.P @ self.E_omni @ self.I_minus_P
         self.L_mirror_channel = self.P @ self.E_mirror @ self.I_minus_P
         self.L_base = np.sqrt(self.gamma) * self.L_monolithic
-        self.L_mirror = np.sqrt(self.gamma / self.phi) * self.L_mirror_channel/      
+        self.L_mirror = np.sqrt(self.gamma / self.phi) * self.L_mirror_channel      
 
         H_cycle = np.zeros((d, d), dtype=complex)
         H_cycle[1, 3] = self.beta
