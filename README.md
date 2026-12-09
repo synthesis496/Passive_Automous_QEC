@@ -140,10 +140,10 @@ The numerical engine uses the golden ratio `φ=(1+√5)/2` to generate a two-val
 
 ```text
 Passive_Automous_QEC/
-├── .github/workflows/research-ci.yml      # Test and result-generation pipeline
+├── .github/workflows/research-ci.yml       # CI test and result-generation pipeline
 ├── results/
-│   ├── awg_fibonacci_schedule.json        # Compiled schedule output
-│   ├── dual_rail_interface.png            # Dual-rail comparison figure
+│   ├── awg_fibonacci_schedule.json         # Compiled pulse schedule output
+│   ├── dual_rail_interface.png             # Dual-rail comparison figure
 │   ├── dual_rail_metrics.json              # Dual-rail comparison metrics
 │   ├── fibonacci_time_and_spectrum.png     # Residual and spectrum proxy
 │   ├── fidelity_metrics.json               # Composite-noise metrics
@@ -160,11 +160,17 @@ Passive_Automous_QEC/
 │   ├── test_dual_rail_interface.py         # Single-/dual-rail experiment
 │   ├── test_hybrid_active_passive.py       # Toy hybrid decoder experiment
 │   └── compile_hardware_pulse.py           # Pulse compilation and simulation
-├── tests/                                  # Automated tests
+├── tests/
+│   ├── test_architecture.py                # Single-rail architecture tests
+│   ├── test_dual_rail.py                   # Dual-rail tests
+│   └── test_integrations.py                # QuTiP, Qiskit, and Cirq integration tests
+├── cirq_fermison.py                        # Cirq integration utilities
 ├── fermison_architecture.py                # Single-rail public wrapper
 ├── fermison_core.py                        # Core operators and evolution engine
-├── fermison_dual_rail.py                   # Dual-rail model
-├── fermison_hardware_compiler.py           # Pulse compiler and simulation
+├── fermison_dual_rail.py                   # 25-dimensional dual-rail model
+├── fermison_hardware_compiler.py           # Pulse compiler and hardware simulation
+├── fermison_plugin.py                      # Unified Qiskit/Cirq plugin
+├── qutip_adapter.py                        # QuTiP mesolve adapter
 ├── BLUEPRINT.md                            # Conceptual architecture and roadmap
 ├── CITATION.cff                            # Software citation metadata
 ├── LICENSE                                 # GNU AGPL-3.0
@@ -174,7 +180,7 @@ Passive_Automous_QEC/
 
 ## Requirements and quick start
 
-Python `3.11` is the version used by CI. Dependencies (NumPy, SciPy, Matplotlib, pytest, and flake8) are listed in [`requirements.txt`](requirements.txt).
+Python `3.11` is the version used by CI. Core dependencies include NumPy, SciPy, Matplotlib, pytest, and flake8. Ecosystem integrations additionally use Cirq, QuTiP, and Qiskit; all dependencies are listed in [`requirements.txt`](requirements.txt).
 
 ```bash
 python -m venv .venv
@@ -194,7 +200,7 @@ PYTHONPATH=. python scripts/test_hybrid_active_passive.py
 PYTHONPATH=. python scripts/compile_hardware_pulse.py
 ```
 
-The scripts write plots and JSON metrics under `results/`. Experiment scripts append Markdown summaries to `results/summary.md` when run locally. In GitHub Actions, `GITHUB_STEP_SUMMARY` directs summary output to the job summary. The workflow at [`.github/workflows/research-ci.yml`](.github/workflows/research-ci.yml) runs tests and all five result-generation scripts, then commits changed files under `results/`.
+The scripts write plots and JSON metrics under `results/`. The hardware-pulse script also exports `results/awg_fibonacci_schedule.json`. Experiment scripts append Markdown summaries to `results/summary.md` when run locally. In GitHub Actions, `GITHUB_STEP_SUMMARY` directs summary output to the job summary. The workflow at [`.github/workflows/research-ci.yml`](.github/workflows/research-ci.yml) runs tests and all five result-generation scripts, then commits changed files under `results/`.
 
 ## Python API example
 
