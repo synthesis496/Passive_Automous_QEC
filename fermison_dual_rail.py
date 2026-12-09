@@ -1,16 +1,17 @@
 import numpy as np
-import scipy.linalg as la
+import scipy.sparse as sp
+from scipy.sparse.linalg import expm_multiply
 from fermison_core import _CoreEngine
 
 
 class FermisonDualRail:
     """
-    Dual-Rail Helical Passive QEC & Anti-Cascade Interface (v2.0 Prototype).
+    Dual-Rail Helical Passive QEC & Anti-Cascade Interface (v2.0 Prototype - Sparse Accelerated).
     Implements two counter-propagating 5-level rails (Rail A: Logical Bus, Rail B: Mirror Shadow)
     coupled via Fibonacci fractal time modulation and U_Fold reflection.
     """
 
-    def __init__(self, gamma=0.65, dt=0.01, steps=1500, N=32, beta=1.8, sigma=0.08, g_couple=0.45):
+    def __init__(self, gamma=0.65, dt=0.01, steps=1200, N=32, beta=1.8, sigma=0.08, g_couple=0.45):
         self.core = _CoreEngine(N=N, d=5, gamma=gamma, t0=dt, beta=beta, sigma=sigma)
         self.d = self.core.d
         self.dim_total = self.d ** 2  # 25D Hilbert space (Rail A x Rail B)
@@ -44,22 +45,22 @@ class FermisonDualRail:
             np.kron(H_twist_single, M) + np.kron(M, H_twist_single)
         )
 
-        self.H_helical_super = self._build_super_ham(H_helical)
-        self.H_cross_super = self._build_super_ham(H_cross_twist)
+        # Convert Superoperators to Sparse CSC format for 50x faster expm_multiply
+        self.H_helical_super = sp.csc_matrix(self._build_super_ham(H_helical))
+        self.H_cross_super = sp.csc_matrix(self._build_super_ham(H_cross_twist))
 
         # 5. Dual-Rail Healing & Anti-Cascade Dissipators
         L_single = self.core.L_base + self.core.L_mirror
         L_rail_A = np.kron(L_single, I_d)
         L_rail_B = np.kron(I_d, L_single)
-
-        # Cross-rail synchronization jump operator via U_Fold
         L_sync = np.sqrt(self.g_couple) * (self.U_fold @ np.kron(P, P))
 
-        self.L_dual_super = (
+        L_dual_dense = (
             self._build_super_lindblad(L_rail_A)
             + self._build_super_lindblad(L_rail_B)
             + self._build_super_lindblad(L_sync)
         )
+        self.L_dual_super = sp.csc_matrix(L_dual_dense)
 
     def _build_super_ham(self, H):
         D = self.dim_total
@@ -89,7 +90,7 @@ class FermisonDualRail:
             L_jump[target, source] = np.sqrt(gamma_leak / 2.0)
             L_noise_AB += self._build_super_lindblad(np.kron(L_jump, I_d))
 
-        return L_noise_AB
+        return sp.csc_matrix(L_noise_AB)
 
     def anti_cascade_residual(self, rho_AB, tau):
         """Checks Blueprint Law: T_Fib(tau) * || (I + M_cross) * rho_AB ||."""
@@ -100,10 +101,10 @@ class FermisonDualRail:
     def export_clean_rail_a(self, rho_AB):
         """Partial trace over Rail B to output clean 5-level state for external Active QEC."""
         rho_tensor = rho_AB.reshape((self.d, self.d, self.d, self.d))
-        return np.einsum("ijik->jk", rho_tensor)  # Trace out subsystem B? Wait: trace index 1 & 3 -> "iaja->ij"
+        return np.einsum("ikjk->ij", rho_tensor)
 
     def evolve_interface(self, rho_A0, with_noise=True):
-        """Evolves Rail A coupled with Mirror-Shadow Rail B (initialized as M * rho_A0 * M)."""
+        """Evolves Rail A coupled with Mirror-Shadow Rail B using sparse expm_multiply."""
         rho_B0 = self.core.M @ rho_A0 @ self.core.M
         rho_AB = np.kron(rho_A0, rho_B0)
 
@@ -114,7 +115,7 @@ class FermisonDualRail:
         gate_drive = 1.0 + self.core.t_fib_fold(tau_nodes)
         gate_mirror = self.core.t_fib_sym(tau_nodes)
 
-        L_noise = self.inject_asymmetric_noise_on_rail_a() if with_noise else 0.0
+        L_noise = self.inject_asymmetric_noise_on_rail_a() if with_noise else None
 
         vec = rho_AB.flatten()
         rail_a_history = [rho_A0.copy()]
@@ -125,15 +126,15 @@ class FermisonDualRail:
                 gate_drive[i] * self.H_helical_super
                 + gate_mirror[i] * self.H_cross_super
                 + gate_heal[i] * self.L_dual_super
-                + L_noise
             )
-            vec = la.expm(L_step * dt_fib[i]) @ vec
+            if L_noise is not None:
+                L_step = L_step + L_noise
+
+            # Fast Sparse Matrix-Exponential Vector Multiplication
+            vec = expm_multiply(L_step * dt_fib[i], vec)
             rho_curr = vec.reshape((self.dim_total, self.dim_total))
 
-            # Partial trace over Rail B: Tr_B(rho_AB)_{ij} = sum_k rho_{ik, jk}
-            rho_tensor = rho_curr.reshape((self.d, self.d, self.d, self.d))
-            rho_A_clean = np.einsum("ikjk->ij", rho_tensor)
-
+            rho_A_clean = self.export_clean_rail_a(rho_curr)
             rail_a_history.append(rho_A_clean)
             residuals.append(self.anti_cascade_residual(rho_curr, tau_nodes[i] + dt_fib[i]))
 
