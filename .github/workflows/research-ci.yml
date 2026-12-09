@@ -41,6 +41,7 @@ jobs:
         python scripts/run_experiment.py
         python scripts/test_fidelity.py
         python scripts/test_dual_rail_interface.py
+        python scripts/test_hybrid_active_passive.py
 
     - name: 6. Commit and Push Results to Repo
       run: |
@@ -48,12 +49,3 @@ jobs:
         git config --local user.name "github-actions[bot]"
         git add results/
         git diff --staged --quiet || (git commit -m "chore: update experiment results [skip ci]" && git push)
-  
-    - name: 7. Run Experiment & Generate Summary
-      env:
-        PYTHONPATH: .
-      run: |
-        python scripts/run_experiment.py
-        python scripts/test_fidelity.py
-        python scripts/test_dual_rail_interface.py
-        python scripts/test_hybrid_active_passive.py
