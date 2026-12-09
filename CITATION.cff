@@ -1,8 +1,26 @@
 cff-version: 1.2.0
 message: "If you use this software or model in your research, please cite it as below."
 title: "Passive Autonomous QEC via Fibonacci Fractal Time & Nonlinear Limit Cycles"
+version: "2.0.0"
+date-released: "2026-12-09"
 authors:
-  - name: "Chutiphong"
+  - family-names: "Bunloed"
+    given-names: "Chutiphong"
 doi: 10.5281/zenodo.23654324
-repository-code: "https://github.com/synthesis/496/Passive_Automous_QEC"
+repository-code: "https://github.com/synthesis496/Passive_Automous_QEC"
+url: "https://doi.org"
 license: AGPL-3.0
+abstract: >-
+  Python numerical prototype exploring passive autonomous quantum error correction (QEC)
+  in five-level qudit systems via Fibonacci/Sturmian time modulation, mirror symmetry,
+  and coupled dual-rail dynamics, featuring 1/f noise modeling and QuTiP, Qiskit, and Cirq integrations.
+keywords:
+  - "quantum error correction"
+  - "passive quantum error correction"
+  - "autonomous quantum error correction"
+  - "fibonacci time modulation"
+  - "qudit"
+  - "open quantum systems"
+  - "qiskit"
+  - "cirq"
+  - "qutip"
