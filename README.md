@@ -226,6 +226,57 @@ print(model.validate_blueprint_symmetries(rho_final))
 
 Additional wrapper methods include `get_fibonacci_sequence(n)`, `build_omni_mirror_network()`, `build_fibonacci_clock()`, `get_spectral_density(omega_array)`, and `get_friendship_residual()`.
 
+## External Ecosystem Integrations (QuTiP, Qiskit & Cirq)
+
+To support cross-platform validation and circuit-level experimentation, the prototype provides adapters for standard quantum simulation frameworks:
+
+- **`qutip_adapter.py`:** Converts compiled Fibonacci/Sturmian waveforms into time-dependent Hamiltonians and Lindblad collapse operators for `qutip.mesolve`, including support for synthetic 1/f frequency-detuning noise.
+- **`fermison_plugin.py`:** Wraps single-rail (`single`), dual-rail (`dual_rail`), and hardware-pulse (`pulse`) models into CPTP Kraus channels for **Qiskit** (encoded into the \(\{\vert{}1\rangle, \vert{}3\rangle\}\) logical subspace) and native 5-level qudit gates for **Cirq**.
+
+### QuTiP Simulation with 1/f Noise
+
+```python
+import numpy as np
+from fermison_hardware_compiler import FibonacciHardwareCompiler
+from qutip_adapter import QuTiPFermisonAdapter
+
+compiler = FibonacciHardwareCompiler(duration_ns=400.0, dt_ns=0.5)
+adapter = QuTiPFermisonAdapter(compiler)
+
+psi_0 = np.zeros((5, 1), dtype=complex)
+psi_0[1, 0] = 1.0 / np.sqrt(2.0)
+psi_0[3, 0] = 1.0 / np.sqrt(2.0)
+rho_A0 = psi_0 @ psi_0.conj().T
+
+t_list, traj = adapter.simulate(rho_A0, include_noise=True, one_over_f_mhz=0.5)
+print("Final fidelity under 1/f noise:", np.real(np.trace(traj[-1] @ rho_A0)))
+```
+
+### Qiskit & Cirq Circuit Integration
+
+```python
+import numpy as np
+import cirq
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import DensityMatrix
+from fermison_plugin import UnifiedFermisonPlugin
+
+plugin = UnifiedFermisonPlugin(mode="dual_rail", steps=200)
+
+qc = QuantumCircuit(1)
+qc.h(0)
+qc.append(plugin.to_qiskit_instruction(), [0])
+print("Qiskit logical density matrix:\n", DensityMatrix(qc).data)
+
+qudit = cirq.LineQid(0, dimension=5)
+circuit = cirq.Circuit(plugin.to_cirq_gate().on(qudit))
+psi_5d = np.zeros(5, dtype=complex)
+psi_5d[1] = 1.0 / np.sqrt(2.0)
+psi_5d[3] = 1.0 / np.sqrt(2.0)
+res = cirq.DensityMatrixSimulator().simulate(circuit, initial_state=psi_5d)
+print("Cirq 5-level populations:", np.diag(res.final_density_matrix).real)
+```
+
 ## Scope and limitations
 
 - This is an experimental finite-dimensional numerical model—not a hardware implementation, a complete QEC protocol, or a demonstration of passive error correction in a physical device.
