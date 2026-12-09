@@ -1,11 +1,11 @@
 {
     "architecture": "Dual-Rail Helical Fibonacci Interface (v2.0 Prototype)",
     "coupling_strength_g": 0.45,
-    "steady_rail_a_fidelity_single_rail": 0.8116697438259032,
-    "steady_rail_a_fidelity_dual_rail": 0.8166022306390335,
-    "dual_rail_fidelity_advantage": 0.004932486813130299,
-    "steady_leakage_population_single_rail": 0.08530624508758161,
-    "steady_leakage_population_dual_rail": 0.18008580887306794,
-    "leakage_reduction_factor": 0.47369776453462276,
-    "anti_cascade_steady_residual": 0.9193955269094276
+    "steady_rail_a_fidelity_single_rail": 0.8906895982547408,
+    "steady_rail_a_fidelity_dual_rail": 0.6793667989087109,
+    "dual_rail_fidelity_advantage": -0.21132279934602993,
+    "steady_leakage_population_single_rail": 0.09382566377733098,
+    "steady_leakage_population_dual_rail": 0.317880912503148,
+    "leakage_reduction_factor": 0.295159791251706,
+    "anti_cascade_steady_residual": 0.7358891026806159
 }
