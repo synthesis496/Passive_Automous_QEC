@@ -5,7 +5,7 @@ from fermison_core import _CoreEngine
 
 
 class FermisonDualRail:
-    def __init__(self, gamma=0.65, dt=0.01, steps=1200, N=32, beta=1.8, sigma=0.08, g_couple=0.45):
+    def __init__(self, gamma=1.2, dt=0.01, steps=1200, N=32, beta=2.4, sigma=0.12, g_couple=1.5):
         self.core = _CoreEngine(N=N, d=5, gamma=gamma, t0=dt, beta=beta, sigma=sigma)
         self.d = self.core.d
         self.dim_total = self.d ** 2
@@ -32,26 +32,29 @@ class FermisonDualRail:
         H_helical = np.kron(self.core.H_eff, I_d) - np.kron(I_d, self.core.H_eff)
 
         PMP = P @ M @ P
-        H_twist_single = (self.core.beta / self.core.phi) * PMP
-        H_cross_twist = self.g_couple * (
-            np.kron(H_twist_single, PMP) + np.kron(PMP, H_twist_single)
+        H_mirror_exchange = self.g_couple * (
+            np.kron(P, PMP) + np.kron(PMP, P) + (self.U_fold @ np.kron(P, P) @ self.U_fold)
         )
 
         self.H_helical_super = sp.csc_matrix(self._build_super_ham(H_helical))
-        self.H_cross_super = sp.csc_matrix(self._build_super_ham(H_cross_twist))
+        self.H_cross_super = sp.csc_matrix(self._build_super_ham(H_mirror_exchange))
 
         L_single = self.core.L_base + self.core.L_mirror
         L_rail_A = np.kron(L_single, I_d)
         L_rail_B = np.kron(I_d, L_single)
 
-        L_coop_heal = np.sqrt(self.g_couple * self.core.gamma) * np.kron(
-            P @ self.core.E_omni @ I_minus_P, PMP
+        L_pre_filter_1 = np.sqrt(self.g_couple * self.core.gamma) * np.kron(
+            P @ self.core.E_omni @ I_minus_P, P
+        )
+        L_pre_filter_2 = np.sqrt(self.g_couple * self.core.gamma) * np.kron(
+            P @ self.core.E_mirror @ I_minus_P, P
         )
 
         L_dual_dense = (
             self._build_super_lindblad(L_rail_A)
             + self._build_super_lindblad(L_rail_B)
-            + self._build_super_lindblad(L_coop_heal)
+            + self._build_super_lindblad(L_pre_filter_1)
+            + self._build_super_lindblad(L_pre_filter_2)
         )
         self.L_dual_super = sp.csc_matrix(L_dual_dense)
 
@@ -100,9 +103,9 @@ class FermisonDualRail:
         dt_fib = self.core.fibonacci_time_steps(self.steps)
         tau_nodes = np.cumsum(dt_fib) - dt_fib
 
-        gate_heal = self.core.t_fib_total(tau_nodes)
+        gate_heal = 1.0 + self.core.t_fib_total(tau_nodes)
         gate_drive = 1.0 + self.core.t_fib_fold(tau_nodes)
-        gate_mirror = self.core.t_fib_sym(tau_nodes)
+        gate_mirror = 1.0 + self.core.t_fib_sym(tau_nodes)
 
         L_noise = self.inject_asymmetric_noise_on_rail_a() if with_noise else None
 
