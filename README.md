@@ -180,6 +180,14 @@ Passive_Automous_QEC/
 
 ## Requirements and quick start
 
+Install the package directly from PyPI:
+
+```bash
+pip install fermison-qec
+# Or with Qiskit, Cirq, and QuTiP integrations:
+pip install "fermison-qec[ecosystems]"
+```
+
 Python `3.11` is the version used by CI. Core dependencies include NumPy, SciPy, Matplotlib, pytest, and flake8. Ecosystem integrations additionally use Cirq, QuTiP, and Qiskit; all dependencies are listed in [`requirements.txt`](requirements.txt).
 
 ```bash
