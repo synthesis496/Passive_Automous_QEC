@@ -18,6 +18,7 @@ class FibonacciHardwareCompiler:
         T2_us=60.0,
         N_fib=32,
         sigma_ns=4.0,
+        realistic_transmon=False,
     ):
         self.d = d
         self.dim_total = d ** 2
@@ -28,6 +29,7 @@ class FibonacciHardwareCompiler:
         self.psi = (1.0 - np.sqrt(5.0)) / 2.0
         self.N_fib = N_fib
         self.sigma_ns = sigma_ns
+        self.realistic_transmon = realistic_transmon
 
         self.alpha_rad_ns = 2.0 * np.pi * (anharmonicity_mhz * 1e-3)
         self.omega_drive = 2.0 * np.pi * (drive_mhz * 1e-3)
@@ -92,10 +94,28 @@ class FibonacciHardwareCompiler:
         self.L_engineered_super = sp.csc_matrix(L_eng_dense)
 
         L_t1_A = np.sqrt(self.gamma_1) * np.kron(self.a, I_d)
-        L_tphi_A = np.sqrt(self.gamma_phi) * np.kron(self.n_op, I_d)
-        self.L_hardware_noise_super = sp.csc_matrix(
-            self._super_lindblad(L_t1_A) + self._super_lindblad(L_tphi_A)
-        )
+        if self.realistic_transmon:
+            L_t1_B = np.sqrt(self.gamma_1) * np.kron(I_d, self.a)
+            base_weights = np.array([0.0, 1.0, 2.5, 6.0, 15.0])
+            if d <= len(base_weights):
+                dephasing_weights = base_weights[:d]
+            else:
+                extra = 15.0 * (2.5 ** np.arange(1, d - len(base_weights) + 1))
+                dephasing_weights = np.concatenate([base_weights, extra])
+            n_transmon = np.diag(np.sqrt(dephasing_weights)).astype(complex)
+            L_tphi_A = np.sqrt(self.gamma_phi) * np.kron(n_transmon, I_d)
+            L_tphi_B = np.sqrt(self.gamma_phi) * np.kron(I_d, n_transmon)
+            self.L_hardware_noise_super = sp.csc_matrix(
+                self._super_lindblad(L_t1_A)
+                + self._super_lindblad(L_tphi_A)
+                + self._super_lindblad(L_t1_B)
+                + self._super_lindblad(L_tphi_B)
+            )
+        else:
+            L_tphi_A = np.sqrt(self.gamma_phi) * np.kron(self.n_op, I_d)
+            self.L_hardware_noise_super = sp.csc_matrix(
+                self._super_lindblad(L_t1_A) + self._super_lindblad(L_tphi_A)
+            )
 
     def _super_ham(self, H):
         D = self.dim_total
