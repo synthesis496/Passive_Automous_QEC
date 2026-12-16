@@ -7,5 +7,7 @@
         "total_duration_ns": 552.963412215595
     },
     "mean_transmon_qudit_fidelity": 0.9999999932472797,
-    "steady_leakage_percent": 7.367762614516519
+    "steady_leakage_percent": 7.367762614516519,
+    "realistic_transmon_fidelity": 0.9999999928278721,
+    "realistic_transmon_leakage_percent": 7.368147339333459
 }
