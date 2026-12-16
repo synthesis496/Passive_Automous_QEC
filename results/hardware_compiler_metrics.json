@@ -6,6 +6,6 @@
         "sample_rate_GSps": 2.0,
         "total_duration_ns": 552.963412215595
     },
-    "mean_transmon_qudit_fidelity": 0.9999999932472803,
+    "mean_transmon_qudit_fidelity": 0.9999999932472797,
     "steady_leakage_percent": 7.367762614516519
 }
