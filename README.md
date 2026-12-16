@@ -3,6 +3,9 @@
 > **Research software prototype.** This repository explores a finite-dimensional numerical model motivated by passive autonomous quantum error correction (QEC), Fibonacci/Sturmian time modulation, mirror symmetry, and coupled dual-rail dynamics. Results in `results/` are outputs of the committed simulation scripts—not measurements from a quantum processor, a demonstrated QEC device, or evidence of fault tolerance. See [Scope and limitations](#scope-and-limitations) before interpreting the numbers.
 
 [![Research Experiment & Validation](https://github.com/synthesis496/Passive_Automous_QEC/actions/workflows/research-ci.yml/badge.svg?branch=main)](https://github.com/synthesis496/Passive_Automous_QEC/actions/workflows/research-ci.yml)
+ [![PyPI version](https://img.shields.io/pypi/v/fermison-qec.svg)](https://pypi.org/project/fermison-qec)
+[![DOI version](https://zenodo.org/badge/DOI/10.5281/zenodo.23654324.svg)](doi.org/10.5281/zenodo.23654324)
+
 
 ## At a glance
 
