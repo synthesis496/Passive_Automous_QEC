@@ -5,16 +5,16 @@
     "friendship_infinity_limit_valid": true,
     "blueprint_symmetries_valid": true,
     "mirror_conservation_valid": true,
-    "friendship_final_residual": 0.007024047116319154,
+    "friendship_final_residual": 0.0070240471163191655,
     "total_fibonacci_time": 27.638900100948913,
-    "trace_final_state": 0.9999999999999977,
+    "trace_final_state": 0.9999999999999986,
     "final_populations": [
-        0.0009825539727329807,
-        0.4650690044947002,
-        0.0020545844130826756,
-        0.5309113031467488,
-        0.0009825539727329772
+        0.0009825539727329844,
+        0.4650690044947008,
+        0.002054584413082676,
+        0.5309113031467492,
+        0.0009825539727329779
     ],
-    "odd_parity_core_weight_P1_P3": 0.9959803076414491,
-    "even_parity_residual_P0_P2_P4": 0.0040196923585486335
+    "odd_parity_core_weight_P1_P3": 0.99598030764145,
+    "even_parity_residual_P0_P2_P4": 0.004019692358548639
 }
