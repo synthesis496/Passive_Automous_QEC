@@ -10,5 +10,7 @@
     "mean_transmon_qudit_fidelity": 0.99999952869002,
     "steady_leakage_percent": 17.778394300801175,
     "realistic_transmon_fidelity": 0.9999994777390586,
-    "realistic_transmon_leakage_percent": 17.785072944633505
+    "realistic_transmon_leakage_percent": 17.785072944633505,
+    "unprotected_bloch_distinguishability": 0.6587214310668864,
+    "realistic_bloch_distinguishability": 3.10354132365668e-15
 }
