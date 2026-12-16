@@ -12,7 +12,7 @@ from scripts.test_fidelity import get_logical_bloch_states, state_fidelity
 def main():
     os.makedirs("results", exist_ok=True)
 
-    compiler = FibonacciHardwareCompiler(
+    compiler_base = FibonacciHardwareCompiler(
         d=5,
         duration_ns=400.0,
         dt_ns=0.5,
@@ -22,28 +22,53 @@ def main():
         pump_mhz=20.0,
         T1_us=80.0,
         T2_us=60.0,
+        realistic_transmon=False,
     )
 
-    compiler.export_pulse_schedule("results/awg_fibonacci_schedule.json")
-    wf = compiler.compile_awg_waveforms()
+    compiler_real = FibonacciHardwareCompiler(
+        d=5,
+        duration_ns=400.0,
+        dt_ns=0.5,
+        anharmonicity_mhz=-250.0,
+        drive_mhz=45.0,
+        coupling_mhz=35.0,
+        pump_mhz=20.0,
+        T1_us=80.0,
+        T2_us=60.0,
+        realistic_transmon=True,
+    )
+
+    compiler_base.export_pulse_schedule("results/awg_fibonacci_schedule.json")
+    wf = compiler_base.compile_awg_waveforms()
 
     bloch_states = get_logical_bloch_states(d=5)
-    fidelities = []
-    leakages = []
-    I_minus_P = compiler.I_minus_P
+    fidelities_base = []
+    leakages_base = []
+    fidelities_real = []
+    leakages_real = []
+    I_minus_P = compiler_base.I_minus_P
 
     for label, rho_A0 in bloch_states.items():
-        t_ns, traj_ideal = compiler.simulate_hardware_evolution(rho_A0, include_hardware_noise=False)
-        _, traj_noisy = compiler.simulate_hardware_evolution(rho_A0, include_hardware_noise=True)
+        t_ns, traj_ideal = compiler_base.simulate_hardware_evolution(rho_A0, include_hardware_noise=False)
+        _, traj_noisy_base = compiler_base.simulate_hardware_evolution(rho_A0, include_hardware_noise=True)
+        _, traj_noisy_real = compiler_real.simulate_hardware_evolution(rho_A0, include_hardware_noise=True)
 
-        f_t = [state_fidelity(traj_ideal[k], traj_noisy[k]) for k in range(len(t_ns))]
-        l_t = [float(np.real(np.trace(I_minus_P @ rho))) for rho in traj_noisy]
-        fidelities.append(f_t)
-        leakages.append(l_t)
+        f_base = [state_fidelity(traj_ideal[k], traj_noisy_base[k]) for k in range(len(t_ns))]
+        l_base = [float(np.real(np.trace(I_minus_P @ rho))) for rho in traj_noisy_base]
+        fidelities_base.append(f_base)
+        leakages_base.append(l_base)
 
-    mean_fid = np.mean(fidelities, axis=0)
-    mean_leak = np.mean(leakages, axis=0)
+        f_real = [state_fidelity(traj_ideal[k], traj_noisy_real[k]) for k in range(len(t_ns))]
+        l_real = [float(np.real(np.trace(I_minus_P @ rho))) for rho in traj_noisy_real]
+        fidelities_real.append(f_real)
+        leakages_real.append(l_real)
 
+    mean_fid_base = np.mean(fidelities_base, axis=0)
+    mean_leak_base = np.mean(leakages_base, axis=0)
+    mean_fid_real = np.mean(fidelities_real, axis=0)
+    mean_leak_real = np.mean(leakages_real, axis=0)
+
+    mid = len(t_ns) // 2
     summary = {
         "hardware_specs": {
             "anharmonicity_MHz": -250.0,
@@ -52,8 +77,10 @@ def main():
             "sample_rate_GSps": 2.0,
             "total_duration_ns": float(t_ns[-1]),
         },
-        "mean_transmon_qudit_fidelity": float(np.mean(mean_fid[len(t_ns) // 2 :])),
-        "steady_leakage_percent": float(np.mean(mean_leak[len(t_ns) // 2 :]) * 100.0),
+        "mean_transmon_qudit_fidelity": float(np.mean(mean_fid_base[mid:])),
+        "steady_leakage_percent": float(np.mean(mean_leak_base[mid:]) * 100.0),
+        "realistic_transmon_fidelity": float(np.mean(mean_fid_real[mid:])),
+        "realistic_transmon_leakage_percent": float(np.mean(mean_leak_real[mid:]) * 100.0),
     }
 
     with open("results/hardware_compiler_metrics.json", "w") as f:
@@ -69,16 +96,20 @@ def main():
     ax1.grid(True, alpha=0.3)
     ax1.legend(loc="upper right", fontsize=9)
 
-    ax2.plot(t_ns, mean_fid * 100.0, color="#2ca02c", linewidth=2.0,
-             label=f"Transmon Fidelity ({summary['mean_transmon_qudit_fidelity']*100:.2f}%)")
-    ax2.plot(t_ns, mean_leak * 100.0, color="#d62728", linestyle="--", linewidth=1.8,
-             label=f"Leaked Population ({summary['steady_leakage_percent']:.2f}%)")
+    ax2.plot(t_ns, mean_fid_base * 100.0, color="#2ca02c", linewidth=2.0,
+             label=f"Baseline Fidelity ({summary['mean_transmon_qudit_fidelity']*100:.2f}%)")
+    ax2.plot(t_ns, mean_fid_real * 100.0, color="#1f77b4", linewidth=2.0,
+             label=f"Realistic Transmon Fidelity ({summary['realistic_transmon_fidelity']*100:.2f}%)")
+    ax2.plot(t_ns, mean_leak_base * 100.0, color="#d62728", linestyle="--", linewidth=1.6,
+             label=f"Baseline Leakage ({summary['steady_leakage_percent']:.2f}%)")
+    ax2.plot(t_ns, mean_leak_real * 100.0, color="#9467bd", linestyle=":", linewidth=1.8,
+             label=f"Realistic Leakage ({summary['realistic_transmon_leakage_percent']:.2f}%)")
     ax2.set_title("Physical Transmon Qudit Performance (T1=80us, T2=60us)")
     ax2.set_xlabel("Accumulated Sturmian Evolution Time (ns)")
     ax2.set_ylabel("Percentage (%)")
     ax2.set_ylim(0.0, 102.0)
     ax2.grid(True, alpha=0.3)
-    ax2.legend(loc="center right", fontsize=9)
+    ax2.legend(loc="center right", fontsize=8.5)
 
     plt.tight_layout()
     plt.savefig("results/hardware_pulse_benchmark.png")
