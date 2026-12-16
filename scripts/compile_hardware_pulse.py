@@ -9,6 +9,23 @@ from fermison_hardware_compiler import FibonacciHardwareCompiler
 from scripts.test_fidelity import get_logical_bloch_states, state_fidelity
 
 
+def trace_distance(rho, sigma):
+    diff = rho - sigma
+    singular_values = np.linalg.svd(diff, compute_uv=False)
+    return float(0.5 * np.sum(singular_values))
+
+
+def compute_antipodal_distinguishability(trajectories_dict, antipodal_pairs, n_steps):
+    dist_t = []
+    for k in range(n_steps):
+        pair_dists = [
+            trace_distance(trajectories_dict[lbl_a][k], trajectories_dict[lbl_b][k])
+            for lbl_a, lbl_b in antipodal_pairs
+        ]
+        dist_t.append(np.mean(pair_dists))
+    return np.array(dist_t)
+
+
 def main():
     os.makedirs("results", exist_ok=True)
 
@@ -60,11 +77,20 @@ def main():
     wf = compiler_real.compile_awg_waveforms()
 
     bloch_states = get_logical_bloch_states(d=5)
+    labels = list(bloch_states.keys())
+    antipodal_pairs = []
+    for i in range(len(labels)):
+        for j in range(i + 1, len(labels)):
+            if trace_distance(bloch_states[labels[i]], bloch_states[labels[j]]) > 0.99:
+                antipodal_pairs.append((labels[i], labels[j]))
+
     fidelities_unprot = []
     fidelities_base = []
     leakages_base = []
     fidelities_real = []
     leakages_real = []
+    traj_unprot_dict = {}
+    traj_real_dict = {}
     I_minus_P = compiler_real.I_minus_P
 
     for label, rho_A0 in bloch_states.items():
@@ -74,6 +100,9 @@ def main():
         _, traj_ideal = compiler_base.simulate_hardware_evolution(rho_A0, include_hardware_noise=False)
         _, traj_noisy_base = compiler_base.simulate_hardware_evolution(rho_A0, include_hardware_noise=True)
         _, traj_noisy_real = compiler_real.simulate_hardware_evolution(rho_A0, include_hardware_noise=True)
+
+        traj_unprot_dict[label] = traj_unprot_noisy
+        traj_real_dict[label] = traj_noisy_real
 
         f_unprot = [state_fidelity(traj_unprot_ideal[k], traj_unprot_noisy[k]) for k in range(len(t_ns))]
         fidelities_unprot.append(f_unprot)
@@ -94,6 +123,9 @@ def main():
     mean_fid_real = np.mean(fidelities_real, axis=0)
     mean_leak_real = np.mean(leakages_real, axis=0)
 
+    dist_unprot = compute_antipodal_distinguishability(traj_unprot_dict, antipodal_pairs, len(t_ns))
+    dist_real = compute_antipodal_distinguishability(traj_real_dict, antipodal_pairs, len(t_ns))
+
     mid = len(t_ns) // 2
     summary = {
         "hardware_specs": {
@@ -108,6 +140,8 @@ def main():
         "steady_leakage_percent": float(np.mean(mean_leak_base[mid:]) * 100.0),
         "realistic_transmon_fidelity": float(np.mean(mean_fid_real[mid:])),
         "realistic_transmon_leakage_percent": float(np.mean(mean_leak_real[mid:]) * 100.0),
+        "unprotected_bloch_distinguishability": float(np.mean(dist_unprot[mid:])),
+        "realistic_bloch_distinguishability": float(np.mean(dist_real[mid:])),
     }
 
     with open("results/hardware_compiler_metrics.json", "w") as f:
@@ -123,20 +157,20 @@ def main():
     ax1.grid(True, alpha=0.3)
     ax1.legend(loc="upper right", fontsize=9)
 
-    ax2.plot(t_ns, mean_fid_unprot * 100.0, color="#7f7f7f", linestyle="-.", linewidth=1.8,
-             label=f"Unprotected Transmon ({summary['unprotected_transmon_fidelity']*100:.2f}%)")
-    ax2.plot(t_ns, mean_fid_base * 100.0, color="#2ca02c", linewidth=2.0,
-             label=f"Baseline QEC Fidelity ({summary['mean_transmon_qudit_fidelity']*100:.2f}%)")
-    ax2.plot(t_ns, mean_fid_real * 100.0, color="#1f77b4", linewidth=2.0,
-             label=f"Realistic Transmon QEC ({summary['realistic_transmon_fidelity']*100:.2f}%)")
+    ax2.plot(t_ns, mean_fid_real * 100.0, color="#1f77b4", linewidth=1.8,
+             label=f"Realistic Trajectory Fidelity ({summary['realistic_transmon_fidelity']*100:.1f}%)")
+    ax2.plot(t_ns, dist_real * 100.0, color="#2ca02c", linewidth=2.2,
+             label=f"QEC Info Distinguishability ({summary['realistic_bloch_distinguishability']*100:.1f}%)")
+    ax2.plot(t_ns, dist_unprot * 100.0, color="#7f7f7f", linestyle="-.", linewidth=1.8,
+             label=f"Unprotected Distinguishability ({summary['unprotected_bloch_distinguishability']*100:.1f}%)")
     ax2.plot(t_ns, mean_leak_real * 100.0, color="#d62728", linestyle="--", linewidth=1.6,
-             label=f"Realistic Leakage ({summary['realistic_transmon_leakage_percent']:.2f}%)")
-    ax2.set_title(f"Harsh Transmon Stress Test (T1={T1_us:.0f}us, T2={T2_us:.0f}us)")
+             label=f"Realistic Leakage ({summary['realistic_transmon_leakage_percent']:.1f}%)")
+    ax2.set_title(f"Harsh Transmon Info Retention (T1={T1_us:.0f}us, T2={T2_us:.0f}us)")
     ax2.set_xlabel("Accumulated Sturmian Evolution Time (ns)")
     ax2.set_ylabel("Percentage (%)")
     ax2.set_ylim(0.0, 102.0)
     ax2.grid(True, alpha=0.3)
-    ax2.legend(loc="lower left", fontsize=8.5)
+    ax2.legend(loc="center right", fontsize=8.5)
 
     plt.tight_layout()
     plt.savefig("results/hardware_pulse_benchmark.png")
